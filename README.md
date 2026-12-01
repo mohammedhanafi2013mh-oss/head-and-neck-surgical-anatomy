@@ -24,6 +24,8 @@ Modules so far:
 
 Every region shows **both sides**. Regions modelled on one side are mirrored across the midline at export, so selecting a structure highlights it on both sides; courses, pins and notes describe the traced side. **Double-click** (or double-tap) a structure to hide it, and use "Show hidden" to bring hidden structures back. The 3D view has baked ambient occlusion and soft shadows for depth.
 
+**Figures** open full screen when tapped. Pinch, Ctrl+scroll or the + and − buttons zoom them up to 5×, and dragging moves around, so the labels can be read on a phone.
+
 Nerves and vessels of surgical importance can be **traced**: pick one from "Trace a course" at the top of the Structures tab, or open it and press "Trace the course". A tracer runs along it from its origin, through its foramina, to its branches and danger points, pinning each point on the model. The path is drawn through bone so it can be followed. Traced courses:
 - **Face:** the temporal, zygomatic, buccal, marginal mandibular and cervical branches of the facial nerve to their muscles, and the facial artery to the angular artery.
 - **Oral cavity:** the lingual and hypoglossal nerves, the submandibular duct and the lingual artery.

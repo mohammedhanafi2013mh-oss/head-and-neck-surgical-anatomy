@@ -334,6 +334,12 @@ button, select { font: inherit; color: inherit; }
 figure { margin: 0 0 22px; }
 figure svg { width: 100%; height: auto; background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; }
 figcaption { font-size: 13px; color: var(--muted); margin-top: 6px; }
+.fig-open { display: block; position: relative; width: 100%; padding: 0; border: 0; background: none; color: inherit; cursor: zoom-in; text-align: left; }
+.fig-open svg { display: block; }
+.fig-hint {
+  position: absolute; right: 8px; bottom: 8px; padding: 3px 9px; border-radius: 999px;
+  font-size: 12px; background: var(--surface); color: var(--muted); border: 1px solid var(--line); pointer-events: none;
+}
 .fig-label { font-size: 11px; fill: var(--fig-text); }
 .fig-label.small { font-size: 10px; }
 .fig-level text { font-size: 15px; font-weight: 700; fill: var(--fig-text); }
@@ -458,6 +464,12 @@ figcaption { font-size: 13px; color: var(--muted); margin-top: 6px; }
 .film-dialog { width: min(960px, calc(100vw - 24px)); max-height: calc(100vh - 24px); }
 .film-dialog video { display: block; width: 100%; aspect-ratio: 16 / 9; background: #000; }
 .film-note { margin: 0; padding: 8px 14px; }
+.fig-dialog { width: calc(100vw - 16px); max-width: 1400px; height: calc(100dvh - 16px); max-height: none; }
+.fig-zoom-btn { border: 1px solid var(--line); background: var(--surface-2); color: var(--text); border-radius: 8px; width: 34px; height: 34px; font-size: 20px; line-height: 1; cursor: pointer; }
+.fig-stage { flex: 1; min-height: 0; overflow: auto; touch-action: none; background: var(--surface-2); cursor: grab; }
+.fig-stage { display: flex; }
+.fig-stage svg { flex: none; margin: auto; height: auto; max-width: none; }
+.fig-note { margin: 0; padding: 8px 14px; }
 .film-btn { display: inline-flex; align-items: center; gap: 6px; margin: 0 0 12px; }
 .search-dialog input {
   flex: 1; min-width: 0; padding: 9px 12px; border-radius: 8px; border: 1px solid var(--line);
