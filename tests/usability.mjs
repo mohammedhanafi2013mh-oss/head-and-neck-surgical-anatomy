@@ -516,6 +516,23 @@ await check("Phone", "Search works on a touch screen", async () => {
   await phone.page.tap("[data-hit]");
   await phone.page.waitForFunction(() => /lingual/.test(location.hash), null, { timeout: 60000 });
 });
+await check("Phone", "A figure opens full screen and zooms so its labels can be read", async () => {
+  await phone.page.tap('[data-tab="figures"]');
+  await phone.page.tap(".fig-open");
+  await phone.page.waitForSelector("#fig-dialog[open] #fig-stage svg");
+  const w0 = await phone.page.$eval("#fig-stage svg", (e) => e.getBoundingClientRect().width);
+  await phone.page.tap('#fig-dialog [data-zoom="1"]');
+  await phone.page.tap('#fig-dialog [data-zoom="1"]');
+  const w1 = await phone.page.$eval("#fig-stage svg", (e) => e.getBoundingClientRect().width);
+  expect(w1 > w0 * 2, `zoom in: ${Math.round(w0)} → ${Math.round(w1)} px`);
+  // The page behind must not scroll sideways while zoomed.
+  const pageW = await phone.page.evaluate(() => document.documentElement.scrollWidth);
+  expect(pageW <= phone.page.viewportSize().width + 1, `page ${pageW} px wide`);
+  await shot(phone.page, "08-phone-figure.png", "Phone: a figure enlarged and zoomed");
+  await phone.page.tap("#fig-dialog .dialog-close");
+  expect(!(await phone.page.isVisible("#fig-dialog")), "figure did not close");
+  return `${Math.round(w0)} → ${Math.round(w1)} px`;
+});
 await check("Phone", "No script errors on the phone", async () => {
   expect(!phone.page.errors.length, phone.page.errors.slice(0, 3).join(" | "));
 });

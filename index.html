@@ -160,6 +160,17 @@
     <video id="film-video" controls playsinline preload="metadata"></video>
     <p class="film-note muted small">A narrated walkthrough on the 3D model. It plays from the website, so it needs an internet connection.</p>
   </dialog>
+  <!-- A figure enlarged to fill the screen, with zoom. -->
+  <dialog id="fig-dialog" class="dialog fig-dialog" aria-labelledby="fig-title">
+    <form method="dialog" class="dialog-head">
+      <h2 id="fig-title">Figure</h2>
+      <button type="button" class="fig-zoom-btn" data-zoom="-1" aria-label="Zoom out">−</button>
+      <button type="button" class="fig-zoom-btn" data-zoom="1" aria-label="Zoom in">+</button>
+      <button class="dialog-close" aria-label="Close">×</button>
+    </form>
+    <div id="fig-stage" class="fig-stage"></div>
+    <p class="fig-note muted small">Pinch, scroll with Ctrl, or use + and − to zoom. Drag to move around.</p>
+  </dialog>
   <dialog id="help-dialog" class="dialog help-dialog" aria-labelledby="help-title">
     <form method="dialog" class="dialog-head">
       <h2 id="help-title">Quick guide</h2>

@@ -759,7 +759,7 @@
 
   function figuresTab(r) {
     return r.figures
-      .map((f) => `<figure>${figures[f.svg]}<figcaption>${esc(f.title)}. Original schematic, not to scale.</figcaption></figure>`)
+      .map((f) => `<figure><button type="button" class="fig-open" data-fig="${esc(f.svg)}" data-title="${esc(f.title)}" aria-label="Enlarge: ${esc(f.title)}">${figures[f.svg]}<span class="fig-hint" aria-hidden="true">Tap to enlarge</span></button><figcaption>${esc(f.title)}. Original schematic, not to scale.</figcaption></figure>`)
       .join("");
   }
 
@@ -1380,8 +1380,86 @@
     filmVideo.load(); // stops the download
   });
 
+  // Figures open full screen, where they can be zoomed (pinch, Ctrl+wheel or
+  // the + and − buttons) and dragged, so the labels are readable on a phone.
+  const figDialog = $("#fig-dialog"), figStage = $("#fig-stage");
+  let figZoom = 1, figSvg = null;
+  function setFigZoom(z, cx, cy) {
+    if (!figSvg) return;
+    const old = figZoom;
+    figZoom = Math.min(5, Math.max(1, z));
+    // Keep the point under the fingers (or the middle) still while zooming.
+    const rect = figStage.getBoundingClientRect();
+    const px = cx === undefined ? rect.width / 2 : cx - rect.left;
+    const py = cy === undefined ? rect.height / 2 : cy - rect.top;
+    const fx = (figStage.scrollLeft + px) / old, fy = (figStage.scrollTop + py) / old;
+    figSvg.style.width = `${figFitWidth() * figZoom}px`;
+    figStage.scrollLeft = fx * figZoom - px;
+    figStage.scrollTop = fy * figZoom - py;
+  }
+  // Zoom 1 shows the whole figure: as wide as the screen, or as tall, whichever fits.
+  function figFitWidth() {
+    const vb = figSvg.viewBox.baseVal;
+    const aspect = vb && vb.height ? vb.width / vb.height : 4 / 3;
+    return Math.max(1, Math.min(figStage.clientWidth, figStage.clientHeight * aspect));
+  }
+  function openFigure(key, title) {
+    $("#fig-title").textContent = title;
+    figStage.innerHTML = figures[key] || "";
+    figSvg = figStage.querySelector("svg");
+    figZoom = 1;
+    figDialog.showModal();
+    if (figSvg) figSvg.style.width = `${figFitWidth()}px`;
+    figStage.scrollTo(0, 0);
+  }
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest(".fig-open");
+    if (b) openFigure(b.dataset.fig, b.dataset.title);
+  });
+  figDialog.querySelectorAll("[data-zoom]").forEach((b) =>
+    b.addEventListener("click", () => setFigZoom(figZoom * (b.dataset.zoom === "1" ? 1.5 : 1 / 1.5))));
+  figStage.addEventListener("wheel", (e) => {
+    if (!e.ctrlKey) return;
+    e.preventDefault();
+    setFigZoom(figZoom * Math.exp(-e.deltaY * 0.01), e.clientX, e.clientY);
+  }, { passive: false });
+  // Pinch with two fingers; drag with one finger or the mouse.
+  const figPts = new Map();
+  let pinchDist = 0, dragFrom = null;
+  figStage.addEventListener("pointerdown", (e) => {
+    figPts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    figStage.setPointerCapture(e.pointerId);
+    if (figPts.size === 1) dragFrom = { x: e.clientX, y: e.clientY, l: figStage.scrollLeft, t: figStage.scrollTop };
+    if (figPts.size === 2) { dragFrom = null; const [a, b] = [...figPts.values()]; pinchDist = Math.hypot(a.x - b.x, a.y - b.y); }
+  });
+  figStage.addEventListener("pointermove", (e) => {
+    if (!figPts.has(e.pointerId)) return;
+    figPts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (figPts.size === 2 && pinchDist) {
+      e.preventDefault();
+      const [a, b] = [...figPts.values()];
+      const d = Math.hypot(a.x - b.x, a.y - b.y);
+      setFigZoom(figZoom * (d / pinchDist), (a.x + b.x) / 2, (a.y + b.y) / 2);
+      pinchDist = d;
+    } else if (dragFrom) {
+      figStage.scrollLeft = dragFrom.l - (e.clientX - dragFrom.x);
+      figStage.scrollTop = dragFrom.t - (e.clientY - dragFrom.y);
+    }
+  });
+  const figUp = (e) => {
+    figPts.delete(e.pointerId);
+    if (figPts.size < 2) pinchDist = 0;
+    // After a pinch, the finger left on the screen carries on dragging.
+    const rest = [...figPts.values()][0];
+    dragFrom = rest ? { x: rest.x, y: rest.y, l: figStage.scrollLeft, t: figStage.scrollTop } : null;
+  };
+  figStage.addEventListener("pointerup", figUp);
+  figStage.addEventListener("pointercancel", figUp);
+  window.addEventListener("resize", () => { if (figDialog.open) setFigZoom(figZoom); });
+  figDialog.addEventListener("close", () => { figStage.innerHTML = ""; figSvg = null; figPts.clear(); });
+
   // Dialogs close on a click outside their box.
-  for (const d of [searchDialog, helpDialog, filmDialog]) {
+  for (const d of [searchDialog, helpDialog, filmDialog, figDialog]) {
     d.addEventListener("click", (e) => { if (e.target === d) d.close(); });
   }
 
