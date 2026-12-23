@@ -87,7 +87,10 @@
     // one entry per structure id, shaded by the model's `look` table.
     fromMeshes(key, look) {
       const { header, data } = window.ANATOMY.meshes[key];
-      const bin = Uint8Array.from(atob(data), (c) => c.charCodeAt(0)).buffer;
+      const text = atob(data);
+      const bytes = new Uint8Array(text.length);
+      for (let i = 0; i < bytes.length; i++) bytes[i] = text.charCodeAt(i);
+      const bin = bytes.buffer;
       const lo = header.min, hi = header.max;
       const scale = [0, 1, 2].map((i) => (hi[i] - lo[i]) / 65535);
       const byId = new Map();
@@ -113,8 +116,9 @@
           // crevices and contact areas through the vertex colour.
           const ao = new Uint8Array(bin, m.ao, m.vertexCount);
           const col = new Float32Array(m.vertexCount * 3);
+          const shades = Float32Array.from({ length: 256 }, (_, k) => 1 - aoStrength * (1 - Math.pow(k / 255, 1.3)));
           for (let i = 0; i < m.vertexCount; i++) {
-            const shade = 1 - aoStrength * (1 - Math.pow(ao[i] / 255, 1.3));
+            const shade = shades[ao[i]];
             col[i * 3] = col[i * 3 + 1] = col[i * 3 + 2] = shade;
           }
           geo.setAttribute("color", new THREE.BufferAttribute(col, 3));
@@ -429,10 +433,9 @@
         this.scene.remove(s.root);
         s.label.remove();
         s.root.traverse((o) => {
-          if (o.isMesh) {
-            o.geometry.dispose();
-            o.material.dispose();
-          }
+          // Materials are left to the garbage collector: dispose() would also drop their
+          // compiled shaders, and the next region would wait seconds to compile them again.
+          if (o.isMesh) o.geometry.dispose();
         });
       }
       this.structures.clear();
