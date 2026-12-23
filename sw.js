@@ -26,7 +26,9 @@ self.addEventListener("fetch", (event) => {
   if (url.pathname.includes("/films/")) return; // films stream from the network (range requests), never stored
   event.respondWith(
     caches.open(CACHE).then(async (cache) => {
-      const key = req.mode === "navigate" ? "index.html" : req;
+      // Only the app itself is stored as index.html; other pages (privacy.html) keep their own entry.
+      const isApp = req.mode === "navigate" && /\/(index\.html)?$/.test(url.pathname);
+      const key = isApp ? "index.html" : req;
       const cached = await cache.match(key, { ignoreSearch: true });
       const fresh = fetch(req)
         .then((res) => {

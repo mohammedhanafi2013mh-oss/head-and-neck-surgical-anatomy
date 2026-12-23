@@ -749,7 +749,7 @@ window.ANATOMY.regions.carotid = {
       {
         title: "Open the investing fascia",
         text: "Divide platysma and the investing fascia along sternocleidomastoid and retract the muscle laterally. Avoid the great auricular nerve at the top and the marginal mandibular nerve near the angle.",
-        show: ["bone", "muscle", "vein", "membrane"],
+        show: ["bone", "muscle", "vein", "membrane", "context"],
         focus: ["scm", "ejv", "parotid"]
       },
       {

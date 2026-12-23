@@ -303,7 +303,6 @@
       this.structures = new Map(); // id -> { root, layer, label, name }
       this.layerVisible = {};
       this.focusIds = new Set();
-      this.dangerIds = new Set();
       this.dangerIds = new Set(); // structures at risk in the current operation, tinted orange
       this.hideNames = false; // quiz mode: no labels or hover names
       this.selectedId = null;
@@ -439,6 +438,7 @@
       this.structures.clear();
       this.layerVisible = {};
       this.focusIds = new Set();
+      this.dangerIds = new Set();
       this.selectedId = null;
       const meta = Object.fromEntries(region.structures.map((s) => [s.id, s]));
       const built = model.build(THREE, helpers);
@@ -605,6 +605,11 @@
       if (!this.scopeSaved) return;
       Object.assign(this.layerVisible, this.scopeSaved);
       this.scopeSaved = null;
+      // The scope sits close to its target; the ordinary views need the usual distance back.
+      if (this.home) {
+        this.target.copy(V3(this.home.target));
+        this.spherical.radius = this.home.radius;
+      }
       this.camera.fov = 35;
       this.camera.updateProjectionMatrix();
       this.opacityOverride = new Map();
@@ -965,16 +970,27 @@
       const el = this.renderer.domElement;
       el.style.touchAction = "none";
       const pointers = new Map();
-      let mode = null, last = null, downAt = null, pinchStart = 0, radiusStart = 0, lastTap = null;
+      let mode = null, last = null, downAt = null, pinchStart = 0, radiusStart = 0, pinchMid = null, lastTap = null;
+
+      // Slide the view by a screen distance.
+      const pan = (dx, dy) => {
+        const scale = this.spherical.radius * 0.0015;
+        const right = new THREE.Vector3().setFromMatrixColumn(this.camera.matrix, 0);
+        const up = new THREE.Vector3().setFromMatrixColumn(this.camera.matrix, 1);
+        this.target.addScaledVector(right, -dx * scale).addScaledVector(up, dy * scale);
+      };
+      // Surgeon's-eye views start closer in than the usual limit.
+      const nearest = () => (this.scopeSaved ? 1 : 6);
 
       el.addEventListener("pointerdown", (e) => {
         this.stopFly();
         el.setPointerCapture(e.pointerId);
         pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-        downAt = { x: e.clientX, y: e.clientY, t: performance.now() };
+        downAt = e.button === 0 ? { x: e.clientX, y: e.clientY, t: performance.now() } : null; // a right-click only pans
         if (pointers.size === 2) {
           const [a, b] = [...pointers.values()];
           pinchStart = Math.hypot(a.x - b.x, a.y - b.y);
+          pinchMid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
           radiusStart = this.spherical.radius;
           mode = "pinch";
         } else {
@@ -992,7 +1008,10 @@
         if (mode === "pinch" && pointers.size === 2) {
           const [a, b] = [...pointers.values()];
           const d = Math.hypot(a.x - b.x, a.y - b.y);
-          this.spherical.radius = clamp(radiusStart * (pinchStart / d), 6, 60);
+          this.spherical.radius = clamp(radiusStart * (pinchStart / d), nearest(), 60);
+          const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+          pan(mid.x - pinchMid.x, mid.y - pinchMid.y);
+          pinchMid = mid;
           return;
         }
         const dx = e.clientX - last.x, dy = e.clientY - last.y;
@@ -1000,17 +1019,12 @@
         if (mode === "rotate") {
           this.spherical.theta -= dx * 0.008;
           this.spherical.phi = clamp(this.spherical.phi - dy * 0.008, 0.1, Math.PI - 0.1);
-        } else if (mode === "pan") {
-          const scale = this.spherical.radius * 0.0015;
-          const right = new THREE.Vector3().setFromMatrixColumn(this.camera.matrix, 0);
-          const up = new THREE.Vector3().setFromMatrixColumn(this.camera.matrix, 1);
-          this.target.addScaledVector(right, -dx * scale).addScaledVector(up, dy * scale);
-        }
+        } else if (mode === "pan") pan(dx, dy);
       });
 
       const end = (e) => {
         pointers.delete(e.pointerId);
-        if (downAt && pointers.size === 0) {
+        if (downAt && pointers.size === 0 && e.type === "pointerup") {
           const moved = Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y);
           if (moved < 6 && performance.now() - downAt.t < 500) {
             // A second tap within 350 ms on the same spot hides the structure;
@@ -1035,7 +1049,7 @@
         "wheel",
         (e) => {
           e.preventDefault();
-          this.spherical.radius = clamp(this.spherical.radius * Math.exp(e.deltaY * 0.001), 6, 60);
+          this.spherical.radius = clamp(this.spherical.radius * Math.exp(e.deltaY * 0.001), nearest(), 60);
         },
         { passive: false }
       );

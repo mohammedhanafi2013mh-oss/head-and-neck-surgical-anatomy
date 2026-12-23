@@ -47,6 +47,7 @@
     relFocus: new Set(), // related structures shown with the open structure
     relFor: null,
     quiz: {},
+    quizOrder: null, // the options of each question, shuffled (their positions in the data)
     quizMode: "questions", // "questions" | "find" (tap it on the model) | "name" (name the highlighted one)
     q3: null,
     dissect: null, // guided dissection in the Structures tab: { stage, ask: { id, answered, picked } }
@@ -185,6 +186,7 @@
     state.step = 0;
     shownIncisions = ""; // viewer.load() clears the drawn incisions
     state.quiz = {};
+    state.quizOrder = null;
     state.q3 = null;
     state.dissect = null;
     state.relFocus = new Set();
@@ -216,14 +218,19 @@
     if (!rid) return showHome();
     if (rid !== state.regionId) return loadRegion(rid, sid);
     if (!home.hidden) { // back to the region that is still loaded
-      hideHome();
-      select.value = rid;
-      $("#region-subtitle").textContent = `${state.region.title} · ${state.region.subtitle}`;
+      leaveHome();
       render();
     }
     if (sid && state.region.structures.some((s) => s.id === sid)) openStructure(sid);
   });
+  // From the home screen to the region that is still loaded.
+  function leaveHome() {
+    hideHome();
+    select.value = state.regionId;
+    $("#region-subtitle").textContent = `${state.region.title} · ${state.region.subtitle}`;
+  }
   function openStructure(id) {
+    if (!home.hidden) leaveHome();
     if (state.tab === "surgery") exitWalkthrough();
     state.selected = id;
     state.tab = "structures";
@@ -806,9 +813,9 @@
     const target = list.find((s) => (x -= weight(s)) <= 0) || list[list.length - 1];
     // Name it: three other structures, from the same layer where possible.
     const others = pool.filter((s) => s.id !== target.id);
-    const same = others.filter((s) => s.layer === target.layer).sort(() => Math.random() - 0.5);
-    const rest = others.filter((s) => s.layer !== target.layer).sort(() => Math.random() - 0.5);
-    const options = [target, ...same.concat(rest).slice(0, 3)].sort(() => Math.random() - 0.5).map((s) => s.id);
+    const same = shuffled(others.filter((s) => s.layer === target.layer));
+    const rest = shuffled(others.filter((s) => s.layer !== target.layer));
+    const options = shuffled([target, ...same.concat(rest).slice(0, 3)]).map((s) => s.id);
     state.q3 = { target: target.id, options, answered: false, picked: null, correct: prev.correct, total: prev.total, recent: [target.id, ...recent].slice(0, 4) };
     if (!viewer.layerVisible[target.layer]) {
       viewer.setLayer(target.layer, true);
@@ -871,9 +878,19 @@
       ${nKnown || Object.keys(mine).length ? `<button type="button" class="quiz-opt" data-q3-reset>Reset progress for this region</button>` : ""}`;
   }
 
+  function shuffled(list) {
+    const a = list.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
   function quizQuestions(r) {
     const answered = Object.keys(state.quiz).length;
     const correct = r.quiz.filter((q, i) => state.quiz[i] === q.answer).length;
+    state.quizOrder = state.quizOrder || r.quiz.map((q) => shuffled(q.options.map((_, j) => j)));
     return `
       <h2>Self-test</h2>
       <p class="muted">${answered ? `<span class="score">${correct} / ${answered} correct</span>` : `${r.quiz.length} questions`}</p>
@@ -882,12 +899,12 @@
           const picked = state.quiz[i];
           const done = picked !== undefined;
           return `<div class="quiz-q"><p>${i + 1}. ${esc(q.q)}</p>
-            ${q.options
-              .map((o, j) => {
+            ${state.quizOrder[i]
+              .map((j) => {
                 let cls = "";
                 if (done && j === q.answer) cls = "correct";
                 else if (done && j === picked) cls = "wrong";
-                return `<button class="quiz-opt ${cls}" data-quiz="${i}:${j}" ${done ? "disabled" : ""}>${esc(o)}</button>`;
+                return `<button class="quiz-opt ${cls}" data-quiz="${i}:${j}" ${done ? "disabled" : ""}>${esc(q.options[j])}</button>`;
               })
               .join("")}
             ${done ? `<p class="quiz-explain">${esc(q.explain)}</p>` : ""}</div>`;
@@ -1097,6 +1114,7 @@
     const reset = $("[data-quiz-reset]", body);
     if (reset) reset.addEventListener("click", () => {
       state.quiz = {};
+      state.quizOrder = null;
       render();
     });
     body.querySelectorAll("[data-ref]").forEach((b) =>
@@ -1227,7 +1245,12 @@
     searchDialog.showModal();
     searchInput.value = ""; // start afresh, showing bookmarks and recently viewed
     searchInput.focus();
-    await buildIndex();
+    try {
+      await buildIndex();
+    } catch (err) {
+      searchResults.innerHTML = `<li class="muted">Couldn't load the index. Check the connection, then close and reopen the search.</li>`;
+      return;
+    }
     runSearch();
   }
   $("#search-open").addEventListener("click", openSearch);
@@ -1579,6 +1602,8 @@
   }
 
   function showHome() {
+    loadSeq++; // a region still loading must not open behind the home screen
+    $("#viewer-loading").hidden = true;
     stopPhoto();
     if (state.region && state.tab === "surgery") exitWalkthrough();
     filmDialog.open && filmDialog.close();

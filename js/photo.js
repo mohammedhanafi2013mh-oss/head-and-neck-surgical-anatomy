@@ -44,7 +44,7 @@
       s.onload = resolve;
       s.onerror = () => reject(new Error("Could not load " + src));
       document.head.appendChild(s);
-    })), Promise.resolve());
+    })), Promise.resolve()).catch((e) => { loading = null; throw e; }); // allow a retry
     return loading;
   }
 
