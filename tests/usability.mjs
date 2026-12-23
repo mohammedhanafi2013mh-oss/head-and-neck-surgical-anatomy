@@ -333,10 +333,37 @@ await check("3D model", "Surgeon's-eye views and the drilled mastoidectomy", asy
   return `${label} hides ${inScope[0]} structures; step 4 drills ${drilled} spheres`;
 });
 await check("3D model", "Render makes a path-traced image and Close returns to the live model", async () => {
+  const warnings = [], onWarning = (m) => warnings.push(m.text());
+  page.on("console", onWarning);
   await page.click("#photo-btn");
   await page.waitForFunction(() => !!window.ANATOMY.viewer.renderHook || /supported/.test(document.querySelector("#photo-status").textContent), null, { timeout: 60000 });
   const status = await page.textContent("#photo-status");
   expect(!/supported/.test(status), status);
+  // Unused parts must stay cut out of the shader: whole, it takes Windows drivers minutes to compile.
+  const missed = warnings.filter((w) => w.includes("shader part not found"));
+  page.off("console", onWarning);
+  expect(!missed.length, missed.join(" | "));
+  if (process.env.BROWSER_CHANNEL) { // with a graphics card: wait for the image itself
+    const gap = await page.evaluate(() => new Promise((done) => { // the page must not freeze meanwhile
+      let last = performance.now(), worst = 0;
+      const t = () => { const now = performance.now(); worst = Math.max(worst, now - last); last = now;
+        if (/[1-9]/.test(document.querySelector("#photo-status").textContent) || now > t0 + 90000) done(worst); else requestAnimationFrame(t); };
+      const t0 = last; t();
+    }));
+    await page.waitForFunction(() => parseInt(document.querySelector("#photo-status").textContent) >= 5, null, { timeout: 30000 });
+    const red = await page.evaluate(() => new Promise((done) => {
+      window.ANATOMY.Photo.prototype.download = function () { // reads the picture instead of saving it
+        const c = document.createElement("canvas"); c.width = c.height = 100;
+        const g = c.getContext("2d"); g.drawImage(this.viewer.renderer.domElement, 0, 0, 100, 100);
+        const d = g.getImageData(0, 0, 100, 100).data; let n = 0;
+        for (let i = 0; i < d.length; i += 4) if (d[i] > 60 && d[i] > d[i + 1] * 1.3) n++;
+        done(n);
+      };
+      document.querySelector("#photo-save").click();
+    }));
+    expect(red > 200, `the render is empty (${red} of 10000 points show tissue)`);
+    expect(gap < 5000, `the page froze for ${Math.round(gap / 1000)} s`);
+  }
   await page.click("#photo-close");
   const after = await page.evaluate(() => [!!window.ANATOMY.viewer.renderHook, document.querySelector("#photo-bar").hidden]);
   expect(!after[0] && after[1], `after close: rendering ${after[0]}, bar hidden ${after[1]}`);

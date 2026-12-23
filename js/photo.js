@@ -72,15 +72,44 @@
     return tex;
   }
 
+  // The path tracer's shader covers far more than these models use: textures,
+  // lamps, fog, glass, thin films, camera blur. Windows graphics drivers took
+  // minutes to compile all of it, and nothing can stop a compile once begun.
+  // Cut the unused parts out before the first one starts.
+  function slim(material) {
+    const cuts = [
+      [/if \( material\.\w*[mM]ap != - 1 \)/g, "if ( false )"], // textures
+      [/if \( material\.fogVolume \)/g, "if ( false )"],
+      [/if \( surf\.volumeParticle \)/g, "if ( false )"],
+      [/\blights\.count\b/g, "0u"],
+      [/if\( lightsDenom != 0\.0 && rand\( 5 \) < float\( 0u \) \/ lightsDenom \)/g, "if ( false )"],
+      [/= material\.transmission;/g, "= 0.0;"],
+      [/if \( transmissionWeight > 0\.0 && wi\.z < 0\.0 \)/g, "if ( false )"],
+      [/wi = transmissionDirection\( wo, surf \);/g, "wi = wo;"],
+      [/vec3 iridescenceF = evalIridescence\([^;]*;/g, ""],
+      [/F = mix\( F, iridescenceF,\s+surf\.iridescence \);/g, ""]
+    ];
+    let text = material.fragmentShader;
+    for (const [from, to] of cuts) {
+      const next = text.replace(from, to);
+      if (next === text) console.warn("Render: shader part not found, left in:", from.source);
+      text = next;
+    }
+    material.fragmentShader = text;
+    // Set at once: changed one by one, each would start another full compile.
+    Object.assign(material.defines, { FEATURE_DOF: 0, FEATURE_FOG: 0 });
+  }
+
   class Photo {
     constructor(viewer, onProgress) {
       this.viewer = viewer;
       this.onProgress = onProgress;
-      this.restore = [];
+      this.stopped = false;
     }
 
     async start() {
       await load();
+      if (this.stopped) return; // closed while the libraries loaded
       const v = this.viewer;
       // Only what is on screen: visible structures, without pins, labels or traces.
       const scene = new THREE.Scene();
@@ -90,8 +119,9 @@
         copy.traverse((o) => {
           if (!o.isMesh || !o.material) return;
           // Baked occlusion would darken twice: path tracing finds it by itself.
+          // On a copy: changing the model's own materials would recompile them all.
           if (o.material.vertexColors) {
-            this.restore.push(o.material);
+            o.material = o.material.clone();
             o.material.vertexColors = false;
           }
         });
@@ -101,6 +131,7 @@
       this.scene = scene;
 
       const pt = new ThreePathTracer.WebGLPathTracer(v.renderer);
+      slim(pt._pathTracer.material);
       pt.bounces = 6;
       pt.filterGlossyFactor = 0.5;
       pt.minSamples = 1;
@@ -108,15 +139,26 @@
       pt.fadeDuration = 300;
       pt.tiles.set(2, 2);
       pt.renderScale = Math.min(1, 1.5 / Math.max(1, window.devicePixelRatio)); // phones: fewer pixels, faster
+      pt.rasterizeScene = false; // the viewer itself draws until the first sample
       pt.setScene(scene, v.camera);
+      // Compile in the background: drawing first would freeze the page. The shader
+      // depends on where it draws, so set that target, or it is compiled twice.
+      const target = v.renderer.getRenderTarget();
+      v.renderer.setRenderTarget(pt._pathTracer._primaryTarget);
+      pt._pathTracer._compileFunction();
+      v.renderer.setRenderTarget(target);
       this.pt = pt;
       this.lastView = "";
-      v.labelLayer.hidden = true;
       v.renderHook = () => this.frame();
     }
 
     frame() {
       const v = this.viewer, pt = this.pt;
+      if (pt.isCompiling) { // the model stays live meanwhile
+        this.onProgress(-1);
+        return false;
+      }
+      v.labelLayer.hidden = true;
       const { radius, theta, phi } = v.spherical;
       const view = [radius, theta, phi, v.target.x, v.target.y, v.target.z, v.renderer.domElement.width].join();
       v.render(true); // places the camera; draws nothing
@@ -133,6 +175,7 @@
         this.saveAs = null;
         this.download(name);
       }
+      return true;
     }
 
     // Save the image as it stands, on the page's background colour.
@@ -153,12 +196,11 @@
     }
 
     stop() {
+      this.stopped = true;
       const v = this.viewer;
       v.renderHook = null;
       v.labelLayer.hidden = false;
       v.dirty = true;
-      for (const m of this.restore) m.vertexColors = true;
-      this.restore = [];
       try {
         this.pt && this.pt.dispose();
       } catch (e) {

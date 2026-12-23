@@ -348,7 +348,7 @@
     photoBar.hidden = false;
     $("#photo-btn").setAttribute("aria-pressed", "true");
     const p = new window.ANATOMY.Photo(viewer, (n) => {
-      photoStatus.textContent = n < 2 ? "Rendering…" : `${n} samples · sharpens as it runs`;
+      photoStatus.textContent = n < 0 ? "Preparing the render… the first one can take a minute" : n < 2 ? "Rendering…" : `${n} samples · sharpens as it runs`;
     });
     photo = p;
     try {

@@ -87,7 +87,10 @@
     // one entry per structure id, shaded by the model's `look` table.
     fromMeshes(key, look) {
       const { header, data } = window.ANATOMY.meshes[key];
-      const bin = Uint8Array.from(atob(data), (c) => c.charCodeAt(0)).buffer;
+      const text = atob(data);
+      const bytes = new Uint8Array(text.length);
+      for (let i = 0; i < bytes.length; i++) bytes[i] = text.charCodeAt(i);
+      const bin = bytes.buffer;
       const lo = header.min, hi = header.max;
       const scale = [0, 1, 2].map((i) => (hi[i] - lo[i]) / 65535);
       const byId = new Map();
@@ -303,6 +306,9 @@
       this.structures = new Map(); // id -> { root, layer, label, name }
       this.layerVisible = {};
       this.focusIds = new Set();
+      // Materials of the last region. Freed once the next one has drawn, so that it can
+      // take over their compiled shaders instead of waiting seconds for new ones.
+      this.oldMaterials = [];
       this.dangerIds = new Set(); // structures at risk in the current operation, tinted orange
       this.hideNames = false; // quiz mode: no labels or hover names
       this.selectedId = null;
@@ -396,8 +402,7 @@
       this.dirty = true;
       let lastView = "";
       const loop = () => {
-        if (this.renderHook) { // a path-traced render (photo.js) has the canvas
-          this.renderHook();
+        if (this.renderHook && this.renderHook()) { // a path-traced render (photo.js) has the canvas
           requestAnimationFrame(loop);
           return;
         }
@@ -429,10 +434,9 @@
         this.scene.remove(s.root);
         s.label.remove();
         s.root.traverse((o) => {
-          if (o.isMesh) {
-            o.geometry.dispose();
-            o.material.dispose();
-          }
+          if (!o.isMesh) return;
+          o.geometry.dispose();
+          this.oldMaterials.push(o.material);
         });
       }
       this.structures.clear();
@@ -687,6 +691,7 @@
       this.key.target.position.copy(centre);
       if (placeOnly) return;
       this.renderer.render(this.scene, this.camera);
+      for (const m of this.oldMaterials.splice(0)) m.dispose();
       this.positionLabels();
     }
 
