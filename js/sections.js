@@ -118,6 +118,7 @@
       this.level = model.sectionLevel ?? 0.5;
       for (const e of this.entries) {
         this.scene.remove(e.back, e.front, e.cap);
+        for (const m of [e.back, e.front, e.cap]) m.material.dispose();
         e.cap.geometry.dispose(); // back and front share the viewer's geometry, disposed there
       }
       this.entries = [];
