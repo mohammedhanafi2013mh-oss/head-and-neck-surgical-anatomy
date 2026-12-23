@@ -834,7 +834,7 @@ window.ANATOMY.regions.lateral_neck = {
       {
         title: "Position and incision", incision: "utility",
         text: "Supine with a shoulder roll, neck extended and head turned to the opposite side. Use a skin-crease incision (for example an apron, or a transverse incision with a vertical limb) that gives access from the mandible to the clavicle and from the midline to trapezius, and keeps flap corners away from the carotid.",
-        show: ["superficial", "bone", "muscle"],
+        show: ["superficial", "bone", "muscle", "context"],
         focus: ["platysma", "scm", "clavicle", "trapezius"]
       },
       {

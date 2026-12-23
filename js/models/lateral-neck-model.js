@@ -13,7 +13,6 @@ window.ANATOMY.LEVEL_COLORS = {
   nodes_ia: 0xd4e36f,
   nodes_ib: 0xa9c43c,
   nodes_iia: 0x3fb6a8,
-  nodes_iib: 0x2b8f86,
   nodes_iii: 0x4f8fdc,
   nodes_iv: 0x8a6ad6,
   nodes_va: 0xe3913a,

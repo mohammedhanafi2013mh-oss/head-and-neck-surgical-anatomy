@@ -37,7 +37,7 @@ CROSS-SECTIONS
 Slice the model in any plane and compare with real CT and MRI of the Visible Human, labelled from the registered model.
 
 ALSO
-Original diagrams for every region · search across all regions · bookmarks and recently viewed · light and dark themes · works fully offline · no account, adverts or tracking.
+Original diagrams for every region · search across all regions · bookmarks and recently viewed · light and dark themes · works offline (the narrated surgical films stream from the website and need an internet connection) · no account, adverts or tracking.
 
 For education only. Check every surgical detail against current atlases and senior guidance before using it in clinical practice.
 

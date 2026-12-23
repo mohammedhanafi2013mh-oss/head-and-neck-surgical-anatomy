@@ -795,7 +795,7 @@ window.ANATOMY.regions.orbit = {
       {
         title: "After surgery",
         text: "Check vision regularly for the first hours: retrobulbar haemorrhage needs immediate canthotomy and cantholysis. No nose blowing for several weeks.",
-        show: ["bone", "globe", "artery"],
+        show: ["bone", "globe", "artery", "nerve"],
         focus: ["tarsi", "ophthalmic_artery", "cn2"]
       }
     ],

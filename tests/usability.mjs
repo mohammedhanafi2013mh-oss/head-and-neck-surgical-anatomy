@@ -2,6 +2,7 @@
 // way a user would (desktop, phone and offline) and writes tests/report/
 // (report.html, results.json and screenshots).
 //   npm run build:web && node tests/usability.mjs [--quick]
+// BROWSER_CHANNEL=chrome uses the installed Chrome instead of Playwright's Chromium.
 // Exit code 1 if any check fails.
 
 import { createServer } from "node:http";
@@ -38,8 +39,9 @@ const BASE = `http://127.0.0.1:${server.address().port}/`;
 // ---------- harness ----------
 const results = [];
 const shots = [];
-const GL = ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"];
-const browser = await chromium.launch({ args: GL });
+// CI has no graphics card, so it renders in software; an installed browser uses the computer's own.
+const GL = process.env.BROWSER_CHANNEL ? ["--ignore-gpu-blocklist"] : ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"];
+const browser = await chromium.launch({ args: GL, channel: process.env.BROWSER_CHANNEL || undefined });
 
 async function check(area, name, fn) {
   const t0 = Date.now();
@@ -315,6 +317,9 @@ await check("3D model", "Surgeon's-eye views and the drilled mastoidectomy", asy
   const label = await page.textContent('[data-view="special"]');
   await page.click('[data-view="special"]');
   const inScope = await page.evaluate(() => [window.ANATOMY.viewer.hidden.size, window.ANATOMY.viewer.headlight.intensity > 0]);
+  await page.click('[data-view="lateral"]');
+  const away = await page.evaluate(() => window.ANATOMY.viewer.spherical.radius);
+  expect(away > 6, `Lateral after the scope stays ${away} cm from the target`);
   await page.click('[data-view="reset"]');
   const after = await page.evaluate(() => [window.ANATOMY.viewer.hidden.size, window.ANATOMY.viewer.headlight.intensity > 0]);
   expect(inScope[0] > 0 && inScope[1] && after[0] === 0 && !after[1], `${label}: in ${inScope}, after ${after}`);
@@ -328,10 +333,37 @@ await check("3D model", "Surgeon's-eye views and the drilled mastoidectomy", asy
   return `${label} hides ${inScope[0]} structures; step 4 drills ${drilled} spheres`;
 });
 await check("3D model", "Render makes a path-traced image and Close returns to the live model", async () => {
+  const warnings = [], onWarning = (m) => warnings.push(m.text());
+  page.on("console", onWarning);
   await page.click("#photo-btn");
   await page.waitForFunction(() => !!window.ANATOMY.viewer.renderHook || /supported/.test(document.querySelector("#photo-status").textContent), null, { timeout: 60000 });
   const status = await page.textContent("#photo-status");
   expect(!/supported/.test(status), status);
+  // Unused parts must stay cut out of the shader: whole, it takes Windows drivers minutes to compile.
+  const missed = warnings.filter((w) => w.includes("shader part not found"));
+  page.off("console", onWarning);
+  expect(!missed.length, missed.join(" | "));
+  if (process.env.BROWSER_CHANNEL) { // with a graphics card: wait for the image itself
+    const gap = await page.evaluate(() => new Promise((done) => { // the page must not freeze meanwhile
+      let last = performance.now(), worst = 0;
+      const t = () => { const now = performance.now(); worst = Math.max(worst, now - last); last = now;
+        if (/[1-9]/.test(document.querySelector("#photo-status").textContent) || now > t0 + 90000) done(worst); else requestAnimationFrame(t); };
+      const t0 = last; t();
+    }));
+    await page.waitForFunction(() => parseInt(document.querySelector("#photo-status").textContent) >= 5, null, { timeout: 30000 });
+    const red = await page.evaluate(() => new Promise((done) => {
+      window.ANATOMY.Photo.prototype.download = function () { // reads the picture instead of saving it
+        const c = document.createElement("canvas"); c.width = c.height = 100;
+        const g = c.getContext("2d"); g.drawImage(this.viewer.renderer.domElement, 0, 0, 100, 100);
+        const d = g.getImageData(0, 0, 100, 100).data; let n = 0;
+        for (let i = 0; i < d.length; i += 4) if (d[i] > 60 && d[i] > d[i + 1] * 1.3) n++;
+        done(n);
+      };
+      document.querySelector("#photo-save").click();
+    }));
+    expect(red > 200, `the render is empty (${red} of 10000 points show tissue)`);
+    expect(gap < 5000, `the page froze for ${Math.round(gap / 1000)} s`);
+  }
   await page.click("#photo-close");
   const after = await page.evaluate(() => [!!window.ANATOMY.viewer.renderHook, document.querySelector("#photo-bar").hidden]);
   expect(!after[0] && after[1], `after close: rendering ${after[0]}, bar hidden ${after[1]}`);
@@ -435,6 +467,40 @@ await check("Surgery", "The operation's structures at risk are listed and tinted
   expect((await tinted()) === 0, "tint left on after leaving Surgery");
   return `${items} structures at risk`;
 });
+await check("Surgery", "The at-risk tint does not follow you into another region", async () => {
+  await page.click('[data-tab="surgery"]');
+  await page.selectOption("#region-select", "parotid");
+  await page.waitForFunction(() => location.hash.startsWith("#parotid") && document.querySelector("#viewer-loading").hidden, null, { timeout: 60000 });
+  const n = await page.evaluate(() => window.ANATOMY.viewer.dangerIds.size);
+  expect(n === 0, `${n} structures still tinted`);
+});
+await check("Home", "A search from home opens a structure of the region visited last", async () => {
+  await page.click("a.brand");
+  await page.waitForSelector("#home:not([hidden])");
+  await page.click("#search-open");
+  await page.fill("#search-all", "masseter parotid");
+  await page.waitForSelector("[data-hit]");
+  await page.keyboard.press("Enter");
+  await page.waitForFunction(() => document.querySelector("#home").hidden, null, { timeout: 5000 });
+  const s = await state(page);
+  expect(s.region === "parotid" && /masseter/i.test(s.h2), `${s.region} / ${s.h2}`);
+  return s.hash;
+});
+await check("Home", "Going home while a region loads stays home", async () => {
+  await page.route("**/face-meshes.js", async (r) => { await new Promise((ok) => setTimeout(ok, 1000)); await r.continue(); });
+  await page.evaluate(() => { delete window.ANATOMY.meshes.face; }); // loaded earlier in this session
+  await page.reload(NAV);
+  await ready(page);
+  await page.selectOption("#region-select", "face");
+  await page.click("a.brand");
+  await page.waitForFunction(() => window.ANATOMY.meshes.face, null, { timeout: 30000 });
+  await page.waitForTimeout(500);
+  await page.unroute("**/face-meshes.js");
+  const s = await page.evaluate(() => [!document.querySelector("#home").hidden, location.hash]);
+  expect(s[0] && s[1] === "", `home ${s[0]}, address ${s[1]}`);
+  await page.click('.home-card[href="#parotid"]');
+  await page.waitForFunction(() => document.querySelector("#home").hidden && document.querySelector("#viewer-loading").hidden, null, { timeout: 60000 });
+});
 await check("Guide", "'?' opens the quick guide with offline status", async () => {
   await page.click('[data-tab="overview"]');
   await page.keyboard.press("?");
@@ -500,6 +566,22 @@ await check("Phone", "Fits the screen with no sideways scrolling", async () => {
   await shot(phone.page, "07-phone.png", "Phone (iPhone 13 size)");
   return `${w[1]} px`;
 });
+await check("Phone", "Dragging with two fingers pans the model", async () => {
+  const cdp = await phone.ctx.newCDPSession(phone.page);
+  const b = await phone.page.locator("#viewer canvas").first().boundingBox();
+  const x = b.x + b.width / 2, y = b.y + b.height / 2;
+  const at = (d) => [{ x: x - 40 + d, y, id: 1 }, { x: x + 40 + d, y, id: 2 }];
+  const target = () => phone.page.evaluate(() => window.ANATOMY.viewer.target.toArray());
+  const t0 = await target();
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: at(0) });
+  for (let i = 1; i <= 6; i++) await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: at(i * 10) });
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  const t1 = await target();
+  const moved = Math.hypot(...t0.map((v, i) => v - t1[i]));
+  expect(moved > 0.3, `moved ${moved.toFixed(2)} cm`);
+  await phone.page.tap('[data-view="reset"]');
+  return `${moved.toFixed(1)} cm`;
+});
 await check("Phone", "Tapping a structure in the list opens it; tabs are reachable", async () => {
   await phone.page.tap('[data-tab="structures"]');
   await phone.page.tap('.structure-list [data-select="smg"]');
@@ -554,6 +636,14 @@ if (!QUICK) {
     await off.page.waitForFunction(() => /Everything is downloaded/.test(document.querySelector("#install-status").textContent), null, { timeout: 180000 });
     await off.page.keyboard.press("Escape");
     return `${((Date.now() - t0) / 1000).toFixed(1)} s locally`;
+  });
+  await check("Offline", "The privacy page opens, and does not replace the app in the offline store", async () => {
+    await off.page.goto(BASE + "privacy.html", NAV);
+    expect(/Privacy/.test(await off.page.title()), `opened "${await off.page.title()}"`);
+    await off.page.waitForTimeout(1000); // the refreshed copy is stored in the background
+    await off.page.goto(BASE + "#submandibular", NAV);
+    expect(!/Privacy/.test(await off.page.title()), "the app opens on the privacy page");
+    await ready(off.page);
   });
   await check("Offline", "With no network the app still opens every region", async () => {
     await off.ctx.setOffline(true);

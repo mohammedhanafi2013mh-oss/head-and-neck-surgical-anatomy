@@ -47,7 +47,7 @@ The **Surgery** walkthroughs draw the **incision** on the model, in skin-marker 
 
 **Rendering**: the 3D models are lit with physically based materials (realistic surface reflectance for wet tissue, and an approximation of light scattering under the surface, which softens and reddens the shadow edges of skin, muscle, glands and mucosa). **Render** (under the model) makes a path-traced image of the current view: light is traced bouncing between the structures in a studio of soft boxes, so shadows are soft, crevices darken by themselves and wet surfaces reflect the lights. The image sharpens the longer it stays on screen; **Save image** downloads it. It uses [three-gpu-pathtracer](https://github.com/gkjohnson/three-gpu-pathtracer) and [three-mesh-bvh](https://github.com/gkjohnson/three-mesh-bvh) (MIT, in `vendor/`), loaded only when Render is first pressed, and needs WebGL 2.
 
-**Films**: operations with a film show **▶ Watch the film** in the Surgery tab: a narrated walkthrough on the 3D model (total thyroidectomy, submandibular gland excision, modified radical neck dissection, superficial parotidectomy, total laryngectomy, cortical mastoidectomy, functional endoscopic sinus surgery). The camera moves to each step, labels mark the key structures (orange for structures at risk), with subtitles and a closing summary. The films are made by `tools/film/` from each operation's `films/<name>/script.json` (narration) and `shots.json` (camera, layers): `narrate.py` speaks the script with the Kokoro-82M voice (Apache-2.0), `render.js` renders the frames from the running app, and `compose.py` assembles the video. The website carries the films; the installed apps and the offline download play them from the website.
+**Films**: operations with a film show **▶ Watch the film** in the Surgery tab: a narrated walkthrough on the 3D model (total thyroidectomy, submandibular gland excision, modified radical neck dissection, superficial parotidectomy, total laryngectomy, cortical mastoidectomy, functional endoscopic sinus surgery). The camera moves to each step, labels mark the key structures (orange for structures at risk), with subtitles and a closing summary. The films are made by `tools/film/` from each operation's `films/<name>/script.json` (narration) and `shots.json` (camera, layers): `narrate.py` speaks the script with the Kokoro-82M voice (Apache-2.0), `render.js` renders the frames from the running app, and `compose.py` assembles the video. The website carries the films; the installed apps and the offline download play them from the website, so the films need an internet connection.
 
 **Surgeon's-eye views**: an extra view button shows the anatomy the way it is seen in clinic or theatre, lit from the eye: **Otoscope** (the eardrum down the ear canal), **Endoscope** (a 0° endoscope in the right nostril, with the turbinates and septum) and **Laryngoscope** (the glottis from above). Each sets aside what would block the view; any other view button brings everything back.
 
@@ -116,7 +116,7 @@ The Android build is signed with `packaging/android-debug.keystore`, a public de
 
 - **3D model**: real anatomical meshes of the right submandibular region from [Z-Anatomy](https://www.z-anatomy.com), with 29 selectable structures. They include the mandible with molars, hyoid, digastric, stylohyoid, mylohyoid, hyoglossus, the submandibular gland and duct, the facial, submental and external carotid arteries, the facial, retromandibular and internal jugular veins, the marginal mandibular, lingual, hypoglossal and mylohyoid nerves, level IA/IB nodes and platysma. A "Surrounding" layer adds the parotid, sublingual gland, masseter, medial pterygoid, genioglossus, geniohyoid and sternocleidomastoid.
   - Rendering uses environment lighting, film-style tone mapping and procedural surface detail: muscle fibres along each muscle's line of pull, gland lobules and bone grain.
-  - Drag to rotate, scroll or pinch to zoom, shift-drag or right-drag to pan.
+  - Drag to rotate, scroll or pinch to zoom, shift-drag, right-drag or two fingers to pan.
   - Tap a structure to open its notes. Toggle layers (bone, muscle, vessels, nerves…). The labels menu shows no labels, some (pins and the selected structure) or all structure labels; the choice is remembered.
 - **Structures**: for each one, a summary, relations, blood and nerve supply, surgical relevance, danger points, variations and references. The lingual artery and submandibular ganglion have notes but aren't in the 3D model, because Z-Anatomy doesn't include them.
 - **Surgery**: an 8-step transcervical submandibular gland excision. Each step sets the model to the layers you would see at that point and highlights the key structures. Complications are listed at the end.
@@ -313,7 +313,7 @@ The CT / MRI tab (`js/sections.js`) cuts the current region's 3D model with an a
 - The cut surface of every structure is filled by stencil capping and shaded as **CT** (soft-tissue window, contrast-filled vessels), **T1 MRI** (bright fat, dark flow voids) or **anatomy colours**.
 - Orientation follows radiology convention: axial viewed from the feet with the patient's right on the image left; R/L/A/P/S/I markers and a 1 cm scale bar are shown.
 - Structures on the slice are labelled, with vessels and nerves first. Hover names any structure; clicking selects it in the 3D view.
-- The 3D model stays whole, and the slice is drawn on it as a moving outline (the cursor). Ticking "Cut away the 3D model" removes everything above the slice instead.
+- The 3D model stays whole, and the slice is drawn on it as a moving outline (the cursor). Ticking "Cut the 3D model open" removes the side of the model the slice is viewed from, so the cut faces show.
 - These are **simulations from the model, not patient imaging**. Fat and skin aren't modelled; the body outline is estimated from the structures the slice cuts (convex hull grown by 6 mm).
 
 ### Real CT and MRI (Visible Human)
@@ -348,14 +348,17 @@ python tools/register_vhp_mri.py WORK_DIR MR_ROOT data/scans/vhp-scans.js
 index.html                     page shell
 styles.css                     styles (light and dark mode)
 js/catalog.js                  list of regions and the scripts each one loads on first use
+js/catalog-meta.js             counts, operations and films for the home screen (generated by tools/catalog_meta.mjs)
 data/<region>.js               all text content for a region: structures, steps, quiz, references
 data/<region>-meshes.js        packed 3D meshes (generated; CC BY-SA, see below)
 js/models/<region>-model.js    camera, view angles and tissue type per structure
 js/viewer.js                   Three.js viewer: mesh decoding, camera controls, picking, labels, layers, materials
 js/sections.js                 CT / MRI-style cross-sections through the 3D model
+js/photo.js                    Render: the path-traced image of the current view
 js/scans.js                    real Visible Human CT and MRI, both registered to the model
 data/scans/                    CT and MRI slice sprite sheets and manifest (generated)
 tools/export_vhp_scans.py      exports the Visible Human scans for the app
+tools/film/                    makes the narrated films (films/<name>/)
 tools/export_zanatomy.py       exports each region's meshes from the Z-Anatomy Blender file
 js/figures.js                  inline SVG diagrams
 js/app.js                      UI: tabs, cards, walkthrough, quiz, search, theme, guide, offline
@@ -374,7 +377,7 @@ capacitor.config.json          Android app (Capacitor) around dist/web
 1. Copy `data/submandibular.js` to `data/<region>.js` and register it as `window.ANATOMY.regions.<region>`.
 2. Add an entry to `REGIONS` in `tools/export_zanatomy.py` (app id → Z-Anatomy object names, centre, curve thickness, clipping) and export to `data/<region>-meshes.js`.
 3. Add `js/models/<region>-model.js` with the region's camera, view angles and tissue types (copy an existing one).
-4. Add the region and its three scripts to `js/catalog.js`. It then appears in the region picker, and `index.html#<region>` opens it directly.
+4. Add the region and its three scripts to `js/catalog.js`, then run `node tools/catalog_meta.mjs`. It then appears in the region picker, and `index.html#<region>` opens it directly.
 
 ### Regenerating the meshes
 
@@ -383,11 +386,14 @@ pip install bpy                      # Blender as a Python module (Python 3.13)
 git clone https://github.com/Z-Anatomy/models-of-human-anatomy
 unzip models-of-human-anatomy/Z-Anatomy.zip Z-Anatomy/Startup.blend
 python tools/export_zanatomy.py Z-Anatomy/Startup.blend submandibular data/submandibular-meshes.js
+python tools/export_zanatomy.py Z-Anatomy/Startup.blend face data/face-meshes.js
+python tools/export_zanatomy.py Z-Anatomy/Startup.blend oral_cavity data/oral-cavity-meshes.js
 python tools/export_zanatomy.py Z-Anatomy/Startup.blend parotid data/parotid-meshes.js
 python tools/export_zanatomy.py Z-Anatomy/Startup.blend lateral_neck data/lateral-neck-meshes.js
 python tools/export_zanatomy.py Z-Anatomy/Startup.blend thyroid data/thyroid-meshes.js
 python tools/export_zanatomy.py Z-Anatomy/Startup.blend larynx data/larynx-meshes.js
 python tools/export_zanatomy.py Z-Anatomy/Startup.blend carotid data/carotid-meshes.js
+python tools/export_zanatomy.py Z-Anatomy/Startup.blend temporal_bone data/temporal-bone-meshes.js
 python tools/export_zanatomy.py Z-Anatomy/Startup.blend skull_base data/skull-base-meshes.js
 python tools/export_zanatomy.py Z-Anatomy/Startup.blend deep_neck data/deep-neck-meshes.js
 python tools/export_zanatomy.py Z-Anatomy/Startup.blend infratemporal data/infratemporal-meshes.js

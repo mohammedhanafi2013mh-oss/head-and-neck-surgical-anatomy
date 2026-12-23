@@ -215,29 +215,29 @@ window.ANATOMY.figures = {
   <ellipse cx="300" cy="215" rx="40" ry="30" fill="#e0b98c" stroke="var(--fig-stroke)"/>
   <text x="300" y="219" class="fig-label small" text-anchor="middle">Promontory</text>
   <ellipse cx="340" cy="180" rx="12" ry="7" fill="#fff" stroke="var(--fig-stroke)"/>
-  <text x="356" y="176" class="fig-label small">Oval window</text>
+  <text x="386" y="200" class="fig-label small" text-anchor="end">Oval window</text>
   <circle cx="335" cy="250" r="7" fill="#fff" stroke="var(--fig-stroke)"/>
-  <text x="346" y="262" class="fig-label small">Round window</text>
+  <text x="386" y="267" class="fig-label small" text-anchor="end">Round window</text>
   <path d="M220 165 Q300 160 380 168" fill="none" stroke="var(--fig-nerve)" stroke-width="5"/>
   <text x="222" y="160" class="fig-label small">Facial nerve (tympanic)</text>
   <path d="M250 150 Q275 140 300 150" fill="none" stroke="#d7a971" stroke-width="5"/>
   <!-- roof -->
-  <rect x="210" y="50" width="180" height="80" fill="#efe6f7" stroke="var(--fig-stroke)"/>
+  <rect x="210" y="50" width="180" height="80" fill="#9b7be0" fill-opacity=".16" stroke="var(--fig-stroke)"/>
   <text x="300" y="80" class="fig-label small strong" text-anchor="middle">Roof: tegmen tympani</text>
   <text x="300" y="96" class="fig-label small" text-anchor="middle">middle cranial fossa, temporal lobe</text>
   <!-- floor -->
-  <rect x="210" y="270" width="180" height="80" fill="#e3e9f7" stroke="var(--fig-stroke)"/>
+  <rect x="210" y="270" width="180" height="80" fill="#4f8fdc" fill-opacity=".16" stroke="var(--fig-stroke)"/>
   <text x="300" y="300" class="fig-label small strong" text-anchor="middle">Floor: jugular bulb</text>
   <text x="300" y="316" class="fig-label small" text-anchor="middle">(may be high or dehiscent)</text>
   <!-- anterior wall -->
-  <rect x="390" y="130" width="120" height="140" fill="#f7e3e3" stroke="var(--fig-stroke)"/>
+  <rect x="390" y="130" width="120" height="140" fill="#e0503c" fill-opacity=".14" stroke="var(--fig-stroke)"/>
   <text x="450" y="150" class="fig-label small strong" text-anchor="middle">Anterior wall</text>
   <text x="450" y="176" class="fig-label small" text-anchor="middle">Tensor tympani</text>
   <text x="450" y="200" class="fig-label small" text-anchor="middle">Auditory tube</text>
   <text x="450" y="230" class="fig-label small" text-anchor="middle">Internal carotid</text>
   <text x="450" y="244" class="fig-label small" text-anchor="middle">artery</text>
   <!-- posterior wall -->
-  <rect x="90" y="130" width="120" height="140" fill="#eef5e8" stroke="var(--fig-stroke)"/>
+  <rect x="90" y="130" width="120" height="140" fill="#7fb85a" fill-opacity=".16" stroke="var(--fig-stroke)"/>
   <text x="150" y="150" class="fig-label small strong" text-anchor="middle">Posterior wall</text>
   <text x="150" y="176" class="fig-label small" text-anchor="middle">Aditus to antrum</text>
   <text x="150" y="200" class="fig-label small" text-anchor="middle">Pyramid (stapedius)</text>
@@ -245,7 +245,7 @@ window.ANATOMY.figures = {
   <text x="150" y="238" class="fig-label small" text-anchor="middle">(mastoid segment)</text>
   <text x="150" y="258" class="fig-label small" text-anchor="middle">Chorda tympani enters</text>
   <!-- lateral wall -->
-  <rect x="510" y="130" width="80" height="140" fill="#f4ece6" stroke="var(--fig-stroke)"/>
+  <rect x="510" y="130" width="80" height="140" fill="#c79a4a" fill-opacity=".14" stroke="var(--fig-stroke)"/>
   <text x="550" y="150" class="fig-label small strong" text-anchor="middle">Lateral</text>
   <text x="550" y="176" class="fig-label small" text-anchor="middle">Eardrum</text>
   <text x="550" y="196" class="fig-label small" text-anchor="middle">Scutum</text>
@@ -620,7 +620,7 @@ window.ANATOMY.figures = {
   <circle cx="290" cy="286" r="7" fill="#e9c6b6" stroke="var(--fig-stroke)"/>
   <!-- labels -->
   <text x="230" y="24" class="fig-label small" text-anchor="middle">Tongue base</text>
-  <text x="230" y="92" class="fig-label small" text-anchor="middle">Epiglottis</text>
+  <text x="230" y="108" class="fig-label small" text-anchor="middle">Epiglottis</text>
   <text x="8" y="80" class="fig-label small">Vallecula</text>
   <line x1="58" y1="78" x2="164" y2="76" stroke="var(--fig-stroke)" stroke-width=".7"/>
   <text x="8" y="136" class="fig-label small">Aryepiglottic fold</text>
@@ -756,7 +756,7 @@ window.ANATOMY.figures = {
   <text x="44" y="246" class="fig-label small" transform="rotate(62 44 246)">Sternocleidomastoid</text>
   <text x="8" y="160" class="fig-label small">IJV</text>
   <line x1="30" y1="157" x2="168" y2="157" stroke="var(--fig-stroke)" stroke-width=".7"/>
-  <text x="8" y="292" class="fig-label small">Vagus (in sheath)</text>
+  <text x="8" y="292" class="fig-label small">Vagus</text>
   <line x1="98" y1="289" x2="234" y2="289" stroke="var(--fig-stroke)" stroke-width=".7"/>
   <text x="8" y="214" class="fig-label small">Ansa cervicalis</text>
   <line x1="88" y1="211" x2="162" y2="214" stroke="var(--fig-stroke)" stroke-width=".7"/>
@@ -1099,9 +1099,9 @@ window.ANATOMY.figures = {
   <path d="M190 140 L330 140" stroke="var(--fig-artery)" stroke-width="7" opacity=".75"/>
   <path d="M330 140 L490 140" stroke="var(--fig-artery)" stroke-width="7" stroke-linecap="round" opacity=".55"/>
   <g class="fig-label" font-weight="600">
-    <text x="110" y="128" text-anchor="middle">1st · mandibular</text>
-    <text x="260" y="110" text-anchor="middle">2nd · pterygoid</text>
-    <text x="410" y="128" text-anchor="middle">3rd · pterygopalatine</text>
+    <text x="110" y="274" text-anchor="middle">1st · mandibular</text>
+    <text x="260" y="274" text-anchor="middle">2nd · pterygoid</text>
+    <text x="410" y="274" text-anchor="middle">3rd · pterygopalatine</text>
   </g>
   <g class="fig-label small">
     <text x="110" y="290" text-anchor="middle">behind lateral pterygoid,</text>
@@ -1114,24 +1114,24 @@ window.ANATOMY.figures = {
   </g>
   <!-- branches: 1st part (go through bone) -->
   <g stroke="var(--fig-artery)" stroke-width="2" fill="none">
-    <path d="M50 140 L44 96"/><path d="M78 140 L76 90"/><path d="M110 140 L114 70"/><path d="M140 140 L150 84"/><path d="M168 140 L172 200"/>
+    <path d="M50 140 L44 96"/><path d="M78 140 L76 90"/><path d="M110 140 L114 88"/><path d="M140 140 L150 84"/><path d="M168 140 L172 200"/>
     <path d="M220 140 L214 92"/><path d="M250 140 L254 86"/><path d="M290 140 L296 92"/><path d="M316 140 L322 196"/>
     <path d="M350 140 L344 92"/><path d="M380 140 L384 80"/><path d="M410 140 L414 196"/><path d="M440 140 L446 90"/><path d="M466 140 L472 196"/><path d="M488 140 L516 120"/>
   </g>
   <g class="fig-label small">
-    <text x="44" y="92" text-anchor="middle" transform="rotate(-50 44 92)">Deep auricular</text>
-    <text x="76" y="86" text-anchor="middle" transform="rotate(-50 76 86)">Ant. tympanic</text>
-    <text x="114" y="64" text-anchor="middle" font-weight="600">Middle meningeal</text>
-    <text x="150" y="80" text-anchor="start" transform="rotate(-40 150 80)">Accessory meningeal</text>
+    <text x="44" y="92" text-anchor="start" transform="rotate(-50 44 92)">Deep auricular</text>
+    <text x="76" y="86" text-anchor="start" transform="rotate(-50 76 86)">Ant. tympanic</text>
+    <text x="114" y="84" text-anchor="start" transform="rotate(-50 114 84)" font-weight="600">Middle meningeal</text>
+    <text x="150" y="80" text-anchor="start" transform="rotate(-50 150 80)">Accessory meningeal</text>
     <text x="168" y="212" text-anchor="end">Inferior alveolar</text>
-    <text x="214" y="88" text-anchor="middle" transform="rotate(-50 214 88)">Deep temporal</text>
-    <text x="254" y="82" text-anchor="middle" transform="rotate(-50 254 82)">Pterygoid</text>
-    <text x="296" y="88" text-anchor="middle" transform="rotate(-50 296 88)">Masseteric</text>
+    <text x="214" y="88" text-anchor="start" transform="rotate(-50 214 88)">Deep temporal</text>
+    <text x="254" y="82" text-anchor="start" transform="rotate(-50 254 82)">Pterygoid</text>
+    <text x="296" y="88" text-anchor="start" transform="rotate(-50 296 88)">Masseteric</text>
     <text x="312" y="212" text-anchor="end">Buccal</text>
-    <text x="344" y="88" text-anchor="middle" transform="rotate(-50 344 88)">Post. sup. alveolar</text>
-    <text x="384" y="76" text-anchor="middle" transform="rotate(-50 384 76)">Infraorbital</text>
+    <text x="344" y="88" text-anchor="start" transform="rotate(-50 344 88)">Post. sup. alveolar</text>
+    <text x="384" y="76" text-anchor="start" transform="rotate(-50 384 76)">Infraorbital</text>
     <text x="414" y="212" text-anchor="end">Desc. palatine</text>
-    <text x="446" y="86" text-anchor="middle" transform="rotate(-50 446 86)">Pterygoid canal</text>
+    <text x="446" y="86" text-anchor="start" transform="rotate(-50 446 86)">Pterygoid canal</text>
     <text x="476" y="212" text-anchor="start">Pharyngeal</text>
     <text x="526" y="112" text-anchor="end" font-weight="600">Sphenopalatine</text>
   </g>
@@ -1273,7 +1273,7 @@ window.ANATOMY.figures = {
   <!-- septum -->
   <rect x="298" y="60" width="8" height="350" fill="var(--fig-bone)" stroke="var(--fig-stroke)" stroke-width=".8"/>
   <!-- orbit with lamina papyracea -->
-  <circle cx="130" cy="130" r="62" fill="#f2efe8" stroke="var(--fig-stroke)"/>
+  <circle cx="130" cy="130" r="62" fill="#9fb7c9" fill-opacity=".2" stroke="var(--fig-stroke)"/>
   <circle cx="170" cy="150" r="10" fill="var(--fig-muscle)" opacity=".7"/>
   <line x1="200" y1="66" x2="200" y2="186" stroke="var(--fig-stroke)" stroke-width="2"/>
   <!-- ethmoid cells -->
