@@ -566,6 +566,26 @@ await check("Phone", "Fits the screen with no sideways scrolling", async () => {
   await shot(phone.page, "07-phone.png", "Phone (iPhone 13 size)");
   return `${w[1]} px`;
 });
+await check("Phone", "Android's back button closes what is open, then goes home, then leaves the app", async () => {
+  const ctx2 = await browser.newContext({ ...devices["Pixel 7"], browserName: undefined, defaultBrowserType: undefined });
+  const p = await ctx2.newPage();
+  await p.addInitScript(() => { // stands in for the native side of @capacitor/app
+    window.left = 0;
+    window.Capacitor = { Plugins: { App: { addListener: (name, f) => { if (name === "backButton") window.back = f; }, minimizeApp: () => { window.left++; } } } };
+  });
+  await p.goto(BASE + "#parotid/facial_trunk", NAV);
+  await ready(p);
+  const at = () => p.evaluate(() => ({ dialog: !!document.querySelector("dialog[open]"), structure: !!document.querySelector("#panel-body [data-back]"),
+    home: !document.querySelector("#home").hidden, left: window.left }));
+  const back = () => p.evaluate(() => window.back({ canGoBack: true }));
+  await p.click("#search-open");
+  const seen = [await at()];
+  for (let i = 0; i < 4; i++) { await back(); await p.waitForTimeout(300); seen.push(await at()); }
+  await ctx2.close();
+  const say = seen.map((s) => (s.left ? "left" : s.home ? "home" : s.dialog ? "search" : s.structure ? "structure" : "region")).join(" → ");
+  expect(say === "search → structure → region → home → left", say);
+  return say;
+});
 await check("Phone", "Dragging with two fingers pans the model", async () => {
   const cdp = await phone.ctx.newCDPSession(phone.page);
   const b = await phone.page.locator("#viewer canvas").first().boundingBox();

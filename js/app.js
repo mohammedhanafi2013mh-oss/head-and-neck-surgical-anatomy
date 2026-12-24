@@ -1623,6 +1623,23 @@
 
   if (canCache) navigator.serviceWorker.register("sw.js").catch(() => {});
 
+  // Android's back button: close what is open, step out of a structure, then go
+  // home. False when already home with nothing open: the app then goes to the
+  // background, as Android apps do.
+  function goBack() {
+    if (document.fullscreenElement) return document.exitFullscreen(), true;
+    const dialog = document.querySelector("dialog[open]");
+    if (dialog) return dialog.close(), true;
+    if (!home.hidden) return false;
+    if (photo) return stopPhoto(), true;
+    const out = state.tab === "structures" && document.querySelector("#panel-body [data-back], #panel-body [data-dissect-exit]");
+    if (out) return out.click(), true;
+    showHome();
+    return true;
+  }
+  const nativeApp = window.Capacitor?.Plugins?.App; // only in the Android app
+  if (nativeApp) nativeApp.addListener("backButton", () => { if (!goBack()) nativeApp.minimizeApp(); });
+
   if (parseHash()[0]) loadRegion(...parseHash());
   else showHome();
 })();
