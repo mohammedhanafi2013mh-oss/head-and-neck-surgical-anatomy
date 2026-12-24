@@ -30,7 +30,8 @@ window.ANATOMY.catalog = [
     group: "face",
     blurb: "The gland and the facial nerve running through it",
     title: "Parotid & facial nerve",
-    scripts: ["data/parotid.js", "data/parotid-meshes.js", "js/models/parotid-model.js"]
+    scripts: ["data/parotid.js", "data/parotid-meshes.js", "js/models/parotid-model.js"],
+    lifelike: "data/parotid-lifelike.js"
   },
   {
     id: "lateral_neck",

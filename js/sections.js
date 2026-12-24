@@ -344,8 +344,8 @@
       this.indicator.material.opacity = on ? 0.12 : 0.07;
       // In 3D, keep the same half as the slice so the cut faces the camera side.
       this.clip3d.copy(this.plane);
-      for (const s of this.viewer.structures.values()) {
-        s.root.traverse((o) => {
+      for (const root of [...[...this.viewer.structures.values()].map((s) => s.root), ...this.viewer.extras]) {
+        root.traverse((o) => {
           if (!o.isMesh) return;
           const want = on ? this.clipList : null;
           if (o.material.clippingPlanes !== want) {

@@ -5,6 +5,7 @@
 
   const LAYER_COLORS = {
     superficial: "#d98b7a",
+    tissue: "#dcc07a",
     bone: "#d9cca9",
     muscle: "#b5524a",
     gland: "#e2a86b",
@@ -163,7 +164,7 @@
     loading.textContent = `Loading ${entry.title}…`;
     loading.hidden = false;
     try {
-      for (const src of entry.scripts) {
+      for (const src of viewer.lifelike && entry.lifelike ? [...entry.scripts, entry.lifelike] : entry.scripts) {
         if (!loaded.has(src)) {
           await loadScript(src);
           loaded.add(src);
@@ -198,6 +199,7 @@
       state.tab = "structures";
     }
     viewer.load(state.region, state.model);
+    lookBtn.hidden = !entry.lifelike || !viewer.renderer.capabilities.isWebGL2;
     sections.rebuild(state.model, entry.id);
     sections.setActive(state.tab === "sections");
     renderLayerToggles();
@@ -304,10 +306,11 @@
     e.currentTarget.textContent = open ? "Layers ▴" : "Layers ▾";
   });
 
+  const defaultLayers = () => [...state.region.layers, ...viewer.extraLayers].filter((l) => l.defaultOn).map((l) => l.id);
   function renderLayerToggles() {
     const box = $("#layer-toggles");
     box.innerHTML = "";
-    for (const l of state.region.layers) {
+    for (const l of [...state.region.layers, ...viewer.extraLayers]) {
       const b = document.createElement("button");
       b.type = "button";
       b.className = "chip";
@@ -365,6 +368,51 @@
   $("#photo-close").addEventListener("click", stopPhoto);
   $("#photo-save").addEventListener("click", () => {
     if (photo) photo.saveAs = `${state.region.id}-render.png`;
+  });
+
+  // Textbook colours or lifelike tissue, in the regions that have both. Remembered per browser.
+  const lookBtn = $("#look-btn");
+  const syncLook = () => lookBtn.setAttribute("aria-pressed", String(viewer.lifelike));
+  try {
+    viewer.lifelike = localStorage.getItem("look") === "lifelike" && viewer.renderer.capabilities.isWebGL2;
+  } catch (e) {}
+  syncLook();
+  lookBtn.addEventListener("click", async () => {
+    const id = state.regionId, src = catalog.find((r) => r.id === id).lifelike;
+    if (!loaded.has(src)) {
+      lookBtn.disabled = true;
+      try {
+        await loadScript(src);
+        loaded.add(src);
+      } catch (e) {
+        lookBtn.title = "Couldn't load. Check your connection and try again.";
+        return;
+      } finally {
+        lookBtn.disabled = false;
+      }
+      if (state.regionId !== id) return; // another region was opened meanwhile
+    }
+    stopPhoto();
+    viewer.lifelike = !viewer.lifelike;
+    try { localStorage.setItem("look", viewer.lifelike ? "lifelike" : "textbook"); } catch (e) {}
+    syncLook();
+    // Build the model again in the other look, and leave everything else as it was.
+    const eye = { ...viewer.spherical }, target = viewer.target.clone();
+    const layers = { ...viewer.layerVisible }, hidden = [...viewer.hidden];
+    viewer.load(state.region, state.model);
+    for (const k in layers) if (k in viewer.layerVisible) viewer.layerVisible[k] = layers[k];
+    hidden.forEach((h) => viewer.hidden.add(h));
+    viewer.onHiddenChange(hidden.length);
+    landmarksShown = null;
+    shownIncisions = "";
+    sections.rebuild(state.model, id);
+    sections.setActive(state.tab === "sections");
+    renderLayerToggles();
+    render();
+    viewer.stopFly();
+    Object.assign(viewer.spherical, eye);
+    viewer.target.copy(target);
+    viewer.refresh();
   });
 
   // Labels on the 3D model: off, some (pins and the selected structure) or all. Remembered per browser.
@@ -697,7 +745,7 @@
   function exitDissection() {
     state.dissect = null;
     viewer.setFocus([]);
-    viewer.setLayers(state.region.layers.filter((l) => l.defaultOn).map((l) => l.id));
+    viewer.setLayers(defaultLayers());
     renderLayerToggles();
   }
 
@@ -1163,7 +1211,7 @@
     viewer.setDanger([]);
     viewer.setFocus([]);
     viewer.setDrill([]);
-    viewer.setLayers(state.region.layers.filter((l) => l.defaultOn).map((l) => l.id));
+    viewer.setLayers(defaultLayers());
     renderLayerToggles();
   }
 
