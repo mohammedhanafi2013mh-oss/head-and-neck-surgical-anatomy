@@ -129,8 +129,7 @@
         });
         scene.add(copy);
       }
-      // Fat too; fascia's patches live in the viewer's shader, so it would be a solid sheet here.
-      for (const x of v.extras) if (x.visible && !x.material.transparent) scene.add(x.clone());
+      for (const x of v.extras) if (x.visible) scene.add(x.clone());
       scene.environment = this.env = studio();
       this.scene = scene;
 
