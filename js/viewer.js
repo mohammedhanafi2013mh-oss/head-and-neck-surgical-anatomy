@@ -28,6 +28,26 @@
     membrane: { color: 0xd9d3cf, roughness: 0.2, clearcoat: 1, clearcoatRoughness: 0.06, sheen: 0.5, sheenColor: 0xf4eee8 }
   };
 
+  // The "Lifelike" look: colours nearer to the operating field, with fibre
+  // bundles, lobules, fat and fine vessels drawn in the shader (LIFE below).
+  // On while a region is built that way; see load().
+  let lifelike = false;
+  const LIFELIKE_TISSUE = {
+    bone: { color: 0xd9c8a6, roughness: 0.68, clearcoat: 0.12, clearcoatRoughness: 0.5 },
+    muscle: { color: 0x87332c, roughness: 0.5, clearcoat: 0.45, clearcoatRoughness: 0.38, sheen: 0.25, sheenColor: 0xffb0a0 },
+    gland: { color: 0xcfa583, roughness: 0.5, clearcoat: 0.45, clearcoatRoughness: 0.35, sheen: 0.2, sheenColor: 0xffd6b8 },
+    duct: { color: 0xdccbb0, roughness: 0.4, clearcoat: 0.5 },
+    artery: { color: 0xb03a30, roughness: 0.38, clearcoat: 0.55, clearcoatRoughness: 0.28 },
+    vein: { color: 0x4a4f7c, roughness: 0.36, clearcoat: 0.6, clearcoatRoughness: 0.25 },
+    nerve: { color: 0xeadfba, roughness: 0.42, clearcoat: 0.5, clearcoatRoughness: 0.3, sheen: 0.2, sheenColor: 0xfff6dc },
+    node: { color: 0xb08a72, roughness: 0.5, clearcoat: 0.4 },
+    cartilage: { color: 0xdcb8a6, roughness: 0.5, clearcoat: 0.25 },
+    skin: { color: 0xd3a68e, roughness: 0.55, clearcoat: 0.1, clearcoatRoughness: 0.5, sheen: 0.4, sheenColor: 0xffc2ad },
+    fat: { color: 0xd9b469, roughness: 0.42, clearcoat: 0.6, clearcoatRoughness: 0.3, sheen: 0.2, sheenColor: 0xfff0c8 },
+    // A thin moist film, seen in patches (see LIFE.fascia).
+    fascia: { color: 0xe6d3c6, roughness: 0.3, clearcoat: 0.8, clearcoatRoughness: 0.2 }
+  };
+
   // How much baked ambient occlusion darkens the most enclosed surfaces (0–1).
   const AO_STRENGTH = 0.75;
 
@@ -35,7 +55,7 @@
     V3,
 
     tissue(kind, opts = {}) {
-      const t = TISSUE[kind] || TISSUE.muscle;
+      const t = (lifelike && LIFELIKE_TISSUE[kind]) || TISSUE[kind] || TISSUE.muscle;
       const opacity = opts.opacity ?? 1;
       const m = new THREE.MeshPhysicalMaterial({
         color: opts.color ?? t.color,
@@ -56,6 +76,7 @@
         m.sheenColor.setHex(t.sheenColor);
         m.sheenRoughness = 0.6;
       }
+      if (lifelike && LIFE[kind] && opts.color !== undefined) m.color.lerp(new THREE.Color(t.color), 0.8); // keep a hint of the region's own colour
       if (SURFACE[kind] || SCATTER[kind]) patchTissue(m, kind);
       return m;
     },
@@ -81,6 +102,12 @@
         ).normalize();
       }
       mesh.material.userData.fiber.copy(v);
+      let lo = Infinity, hi = -Infinity;
+      for (let i = 0; i < pos.count; i++) {
+        const d = pos.getX(i) * v.x + pos.getY(i) * v.y + pos.getZ(i) * v.z;
+        lo = Math.min(lo, d); hi = Math.max(hi, d);
+      }
+      mesh.material.userData.span.set(lo, hi);
     },
 
     // Decode a region's packed meshes (from tools/export_zanatomy.py) into
@@ -104,10 +131,16 @@
         const Index = m.indexType === "u32" ? Uint32Array : Uint16Array;
         const geo = new THREE.BufferGeometry();
         geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+        const style = look[m.id] || { kind: "muscle" };
+        if (lifelike && style.kind === "node") { // bean-like, not perfect balls
+          for (let i = 0; i < pos.length; i += 3) {
+            const x = pos[i], y = pos[i + 1], z = pos[i + 2];
+            pos[i] += 0.05 * Math.sin(y * 6 + z * 4); pos[i + 1] += 0.07 * Math.sin(z * 7 + x * 5); pos[i + 2] += 0.07 * Math.sin(x * 6 + y * 5);
+          }
+        }
         geo.setIndex(new THREE.BufferAttribute(new Index(bin, m.indices, m.indexCount), 1));
         geo.computeVertexNormals();
         geo.computeBoundingBox();
-        const style = look[m.id] || { kind: "muscle" };
         const material = helpers.tissue(style.kind, style);
         if (style.drill) addDrill(material);
         const aoStrength = style.ao ?? AO_STRENGTH; // a structure deep inside others can ask for less
@@ -201,6 +234,8 @@
   // color is the tint of the scattered light, red where blood fills the tissue.
   const SCATTER = {
     skin: { wrap: 0.5, color: 0xff5a3c },
+    fat: { wrap: 0.5, color: 0xffa040 },
+    fascia: { wrap: 0.3, color: 0xffc0a8 },
     muscle: { wrap: 0.35, color: 0xff3a28 },
     gland: { wrap: 0.4, color: 0xff7a48 },
     mucosa: { wrap: 0.45, color: 0xff4a3c },
@@ -213,6 +248,148 @@
     vein: { wrap: 0.2, color: 0x6a6cff },
     bone: { wrap: 0.12, color: 0xffd8a8 }
   };
+  // Lifelike surfaces: each sets h (relief), c (colour) and wet (0 dry – 1 moist)
+  // at the object-space point p, in centimetres.
+  const rgb = (hex) => { const c = new THREE.Color(hex); return `vec3(${[c.r, c.g, c.b].map((v) => v.toFixed(4))})`; };
+  // The random numbers come from a small 3D texture: one lookup per noise value
+  // instead of eight calculated hashes.
+  let noiseTexture = null;
+  function noise3D() {
+    if (noiseTexture) return noiseTexture;
+    const N = 32, d = new Uint8Array(N * N * N * 4);
+    let x = 123456789;
+    for (let i = 0; i < d.length; i++) { x ^= x << 13; x ^= x >>> 17; x ^= x << 5; d[i] = x >>> 24; }
+    const t = noiseTexture = new THREE.Data3DTexture(d, N, N, N);
+    t.wrapS = t.wrapT = t.wrapR = THREE.RepeatWrapping;
+    t.minFilter = t.magFilter = THREE.LinearFilter;
+    t.needsUpdate = true;
+    return t;
+  }
+  const LIFE_GLSL = `
+    varying vec3 vObjPos;
+    uniform vec3 uFiber;
+    uniform float uBump;
+    uniform vec2 uSpan;
+    uniform highp sampler3D uNoise;
+    vec4 vnoise4(vec3 p) {
+      vec3 i = floor(p), f = fract(p);
+      return texture(uNoise, (i + f * f * (3.0 - 2.0 * f) + 0.5) / 32.0);
+    }
+    float vnoise(vec3 p) { return vnoise4(p).x; }
+    float fbm(vec3 p) { return vnoise(p) * 0.55 + vnoise(p * 2.13 + 7.1) * 0.3 + vnoise(p * 4.37 + 3.7) * 0.15; }
+    // Rounded cells: x = distance to the nearest centre, y = to the border, z = a value per cell.
+    vec3 cells(vec3 p) {
+      vec3 i = floor(p), f = fract(p);
+      float a = 9.0, b = 9.0, id = 0.0;
+      for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) for (int z = -1; z <= 1; z++) {
+        vec3 g = vec3(x, y, z), n = i + g;
+        vec3 o = texelFetch(uNoise, ivec3(n) & 31, 0).xyz;
+        float d = length(g + o * 0.85 - f);
+        if (d < a) { b = a; a = d; id = o.x; } else b = min(b, d);
+      }
+      return vec3(a, b - a, id);
+    }
+    vec3 bumpNormal(vec3 surfPos, vec3 surfNorm, float h) {
+      vec3 sx = dFdx(surfPos), sy = dFdy(surfPos);
+      vec3 r1 = cross(sy, surfNorm), r2 = cross(surfNorm, sx);
+      float det = dot(sx, r1);
+      vec3 grad = sign(det) * (dFdx(h) * r1 + dFdy(h) * r2);
+      return normalize(abs(det) * surfNorm - grad);
+    }`;
+  const LIFE = {
+    muscle: { strength: 0.022, code: `
+      float along = dot(p, uFiber);
+      vec3 ax = p - along * uFiber;
+      ax += (vnoise(p * 1.1) - 0.5) * 0.12;                         // bundles are never quite straight
+      vec3 q = ax * 7.0 + uFiber * along * 0.35;
+      float bundle = vnoise(q), fine = vnoise(ax * 26.0 + uFiber * along * 0.9), hair = vnoise(ax * 60.0 + uFiber * along * 1.6);
+      float cleft = 1.0 - smoothstep(0.0, 0.14, abs(bundle - 0.42));  // between bundles
+      float f1 = 1.0 - smoothstep(0.02, 0.07, px), f2 = 1.0 - smoothstep(0.008, 0.03, px);
+      fine = mix(0.5, fine, f1); hair = mix(0.5, hair, f2);
+      h = bundle * 0.55 + fine * 0.3 + hair * 0.15 - cleft * 0.25;
+      c *= 0.72 + 0.4 * fine + 0.22 * hair;
+      c = mix(c, c * vec3(0.62, 0.5, 0.5), cleft * 0.55);
+      c = mix(c, ${rgb(0xb4584a)}, smoothstep(0.45, 0.8, fbm(p * 0.9)) * 0.45);
+      float fat = smoothstep(0.6, 0.82, vnoise(ax * 17.0 + uFiber * along * 0.45 + 5.0)) * smoothstep(0.5, 0.7, fbm(p * 0.8 + 9.0));
+      c = mix(c, ${rgb(0xd9b888)}, fat * 0.28);
+      // Pale tendon fibres where the muscle ends.
+      float len = max(uSpan.y - uSpan.x, 0.001);
+      float end = min(along - uSpan.x, uSpan.y - along) / len + (fine - 0.5) * 0.09 + (bundle - 0.5) * 0.07;
+      float tendon = (1.0 - smoothstep(0.015, 0.1, end)) * 0.85;
+      c = mix(c, ${rgb(0xd8c8ae)} * (0.8 + 0.3 * hair), tendon);
+      // Fascia: a thin pale film left on in patches.
+      float film = smoothstep(0.5, 0.75, fbm(p * 1.3 + 21.0));
+      c = mix(c, ${rgb(0xcfa79a)}, film * 0.22);
+      wet = 0.55 + 0.45 * film;` },
+    gland: { strength: 0.03, code: `
+      vec3 w = p + (vnoise4(p * 2.3).xyz - 0.5) * 0.45;
+      w += (vnoise4(p * 9.0).xyz - 0.5) * 0.09;
+      vec3 k = cells(w * 1.9);
+      float f2 = 1.0 - smoothstep(0.02, 0.07, px);
+      vec3 m = cells(w * 5.2 + 3.0);
+      float groove = 1.0 - smoothstep(0.0, 0.26, k.y), small = (1.0 - smoothstep(0.0, 0.3, m.y)) * f2;
+      float soft = smoothstep(0.35, 0.65, fbm(p * 1.1 + 13.0));       // capsule still on: lobules show through less
+      h = (1.0 - k.x * k.x) * 0.5 + (1.0 - m.x * m.x) * 0.2 * f2 * (1.0 - 0.6 * soft) - groove * 0.12;
+      c *= 0.9 + 0.16 * k.z + 0.1 * (m.z - 0.5) * f2;
+      c = mix(c, ${rgb(0xb5705c)}, smoothstep(0.4, 0.75, fbm(p * 1.4)) * 0.45);
+      c = mix(c, ${rgb(0xdcbd86)}, groove * (0.25 + 0.4 * fbm(p * 2.0)));  // fat in the septa
+      c *= 1.0 - small * 0.16 * (1.0 - 0.6 * soft);
+      c = mix(c, ${rgb(0xd9b9a0)}, soft * 0.3);
+      c = mix(c, ${rgb(0x9a3028)}, (1.0 - smoothstep(0.012, 0.03 + px, k.y)) * smoothstep(0.5, 0.66, fbm(p * 0.9 + 27.0)) * 0.6);  // vessels run in the septa
+      wet = 0.45 + 0.55 * soft;` },
+    bone: { strength: 0.009, code: `
+      float g = fbm(p * 3.0), f2 = 1.0 - smoothstep(0.01, 0.04, px);
+      float grain = fbm(p * 13.0), pore = smoothstep(0.66, 0.9, vnoise(p * 32.0)) * f2 * smoothstep(0.45, 0.7, fbm(p * 1.6 + 40.0));
+      h = g * 0.6 + grain * 0.4 * f2 - pore * 0.2;
+      c *= 0.86 + 0.2 * g + 0.1 * grain;
+      c = mix(c, ${rgb(0xc09a70)}, smoothstep(0.45, 0.8, fbm(p * 0.8 + 4.0)) * 0.4);
+      c = mix(c, ${rgb(0xb8705a)}, smoothstep(0.52, 0.85, fbm(p * 1.3 + 15.0)) * 0.3);
+      c *= 1.0 - pore * 0.22;
+      wet = 0.35 + 0.65 * smoothstep(0.4, 0.7, fbm(p * 1.2 + 31.0));` },
+    node: { strength: 0.012, code: `
+      h = fbm(p * 8.0);
+      c *= 0.8 + 0.4 * fbm(p * 5.0);
+      c = mix(c, ${rgb(0x9a3a30)}, smoothstep(0.5, 0.8, fbm(p * 3.0 + 8.0)) * 0.4);
+      wet = 0.8;` },
+    nerve: { strength: 0.006, code: `
+      h = fbm(p * 14.0);
+      c *= 0.86 + 0.22 * fbm(p * 9.0);
+      c = mix(c, ${rgb(0xb8483a)}, smoothstep(0.6, 0.72, vnoise(p * 7.0 + 8.0)) * 0.12);
+      wet = 0.8;` },
+    artery: { strength: 0.006, code: `
+      h = fbm(p * 9.0);
+      c = mix(c, ${rgb(0xd08a78)}, smoothstep(0.42, 0.75, fbm(p * 3.2)) * 0.5); // pale outer coat
+      wet = 0.8;` },
+    vein: { strength: 0.006, code: `
+      h = fbm(p * 7.0);
+      c = mix(c, ${rgb(0x7a5672)}, smoothstep(0.4, 0.75, fbm(p * 2.4)) * 0.55);
+      wet = 0.85;` },
+    skin: { strength: 0.0024, code: `
+      float f2 = 1.0 - smoothstep(0.006, 0.02, px);
+      h = (vnoise(p * 45.0) * 0.6 + vnoise(p * 95.0) * 0.25) * f2 + vnoise(p * 12.0) * 0.15;
+      c *= 0.9 + 0.2 * fbm(p * 6.0);
+      c = mix(c, ${rgb(0xb8604c)}, smoothstep(0.45, 0.8, fbm(p * 1.1)) * 0.22);
+      wet = 0.7;` },
+    fat: { strength: 0.03, code: `
+      vec3 w = p + (vnoise4(p * 3.0).xyz - 0.5) * 0.3;
+      vec3 k = cells(w * 3.4);
+      float f2 = 1.0 - smoothstep(0.03, 0.09, px);
+      h = (1.0 - k.x * k.x) * 0.7 * f2 + fbm(p * 2.0) * 0.3;
+      c *= 0.88 + 0.22 * k.z;
+      c = mix(c, ${rgb(0xe6cd92)}, smoothstep(0.4, 0.7, fbm(p * 1.5)) * 0.5);
+      c = mix(c, ${rgb(0xb9724a)}, (1.0 - smoothstep(0.0, 0.25, k.y)) * 0.3 * f2);
+      c = mix(c, ${rgb(0xa8382c)}, (1.0 - smoothstep(0.012, 0.03 + px, k.y)) * smoothstep(0.5, 0.65, fbm(p * 1.2 + 27.0)) * 0.55);
+      wet = 0.5 + 0.5 * fbm(p * 2.2 + 5.0);` },
+    fascia: { strength: 0.01, code: `
+      float sheet = smoothstep(0.42, 0.66, fbm(p * 0.9 + 3.0)), strands = vnoise(p * 9.0 + (vnoise4(p * 4.0).xyz - 0.5) * 3.0);
+      h = strands * 0.6 + fbm(p * 5.0) * 0.4;
+      diffuseColor.a *= sheet * (0.45 + 0.55 * strands);` },
+    duct: { strength: 0.005, code: `
+      h = fbm(p * 10.0);
+      c *= 0.86 + 0.22 * fbm(p * 6.0);
+      wet = 0.8;` }
+  };
+
   const DIFFUSE_LINE = "reflectedLight.directDiffuse += irradiance * BRDF_Lambert( material.diffuseColor );";
   const SCATTER_LINES = `float wrapNL = saturate( ( dot( geometryNormal, directLight.direction ) + uScatterWrap ) / ( 1.0 + uScatterWrap ) );
   vec3 scattered = directLight.color * uScatterColor * max( wrapNL - dotNL, 0.0 );
@@ -220,9 +397,11 @@
 
   // Shader additions for a tissue: scattering (above) and relief (SURFACE).
   function patchTissue(material, kind) {
-    const spec = SURFACE[kind], sss = SCATTER[kind];
+    const life = lifelike && LIFE[kind];
+    const spec = life || SURFACE[kind], sss = SCATTER[kind];
     material.userData.fiber = new THREE.Vector3(0, 1, 0);
-    material.customProgramCacheKey = () => "tissue-" + kind;
+    material.userData.span = new THREE.Vector2(-1e6, 1e6); // ends of the muscle along the fibre
+    material.customProgramCacheKey = () => (life ? "life-" : "tissue-") + kind;
     material.onBeforeCompile = (shader) => {
       if (sss) {
         shader.uniforms.uScatterWrap = { value: sss.wrap };
@@ -239,6 +418,26 @@
         "#include <begin_vertex>",
         "#include <begin_vertex>\n  vObjPos = position;"
       );
+      if (life) {
+        shader.uniforms.uSpan = { value: material.userData.span };
+        shader.uniforms.uNoise = { value: noise3D() };
+        shader.fragmentShader = LIFE_GLSL + shader.fragmentShader
+          .replace("#include <color_fragment>", `#include <color_fragment>
+        float h = 0.0, wet = 1.0;
+        {
+          vec3 p = vObjPos, c = diffuseColor.rgb;
+          float px = length(fwidth(p));                                // size of a pixel here: detail finer than it fades out
+          ${life.code}
+          diffuseColor.rgb = c;
+        }`)
+          .replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
+        normal = bumpNormal(-vViewPosition, normal, uBump * h);`)
+          .replace("#include <lights_physical_fragment>", `#include <lights_physical_fragment>
+        #ifdef USE_CLEARCOAT
+          material.clearcoat *= wet;
+        #endif`);
+        return;
+      }
       shader.fragmentShader = NOISE_GLSL + shader.fragmentShader.replace(
         "#include <normal_fragment_maps>",
         `#include <normal_fragment_maps>
@@ -306,6 +505,9 @@
       this.structures = new Map(); // id -> { root, layer, label, name }
       this.layerVisible = {};
       this.focusIds = new Set();
+      this.lifelike = false; // the look asked for; regions without one stay as they are
+      this.extras = []; // fat and fascia of the lifelike look
+      this.extraLayers = [];
       // Materials of the last region. Freed once the next one has drawn, so that it can
       // take over their compiled shaders instead of waiting seconds for new ones.
       this.oldMaterials = [];
@@ -439,13 +641,24 @@
           this.oldMaterials.push(o.material);
         });
       }
+      for (const x of this.extras) {
+        this.scene.remove(x);
+        x.geometry.dispose();
+        this.oldMaterials.push(x.material);
+      }
+      this.extras = [];
+      this.extraLayers = [];
       this.structures.clear();
       this.layerVisible = {};
       this.focusIds = new Set();
       this.dangerIds = new Set();
       this.selectedId = null;
       const meta = Object.fromEntries(region.structures.map((s) => [s.id, s]));
+      const life = this.lifelike && region.lifelike;
+      lifelike = !!life;
       const built = model.build(THREE, helpers);
+      if (life) this.addLifelike(life, built);
+      lifelike = false;
       for (const item of built) {
         const info = meta[item.id];
         if (!info) continue;
@@ -473,7 +686,7 @@
           anchor: V3(item.label)
         });
       }
-      for (const l of region.layers) this.layerVisible[l.id] = l.defaultOn;
+      for (const l of [...region.layers, ...this.extraLayers]) this.layerVisible[l.id] = l.defaultOn;
       // Fit the key light's shadow camera to the region.
       const box = new THREE.Box3();
       for (const s of this.structures.values()) box.expandByObject(s.root);
@@ -485,6 +698,35 @@
       this.home = model.camera;
       this.resetView();
       this.refresh();
+    }
+
+    // The extra tissue of the lifelike look (region.lifelike): better shapes for
+    // some structures, and fat and fascia round them. The latter are scenery, not
+    // structures: no notes, no labels, and taps go through to what lies behind.
+    addLifelike(life, built) {
+      const add = (mesh) => {
+        mesh.receiveShadow = true;
+        this.extras.push(mesh);
+        this.scene.add(mesh);
+      };
+      for (const item of helpers.fromMeshes(life.meshes, life.look)) {
+        const same = built.find((b) => b.id === item.id);
+        if (!same) {
+          item.objects.forEach(add);
+          continue;
+        }
+        for (const o of same.objects) { o.geometry.dispose(); o.material.dispose(); }
+        Object.assign(same, item);
+      }
+      for (const id of life.fascia) {
+        for (const o of built.find((b) => b.id === id).objects) { // the surface itself, lifted a little
+          const g = o.geometry.clone(), p = g.attributes.position, n = g.attributes.normal;
+          for (let i = 0; i < p.count; i++) p.setXYZ(i, p.getX(i) + n.getX(i) * 0.04, p.getY(i) + n.getY(i) * 0.04, p.getZ(i) + n.getZ(i) * 0.04);
+          g.deleteAttribute("color");
+          add(new THREE.Mesh(g, helpers.tissue("fascia", { opacity: 0.5 })));
+        }
+      }
+      this.extraLayers = [{ id: "tissue", label: "Fat & fascia", defaultOn: true }];
     }
 
     setLayer(id, on) {
@@ -575,6 +817,11 @@
         s.label.classList.toggle("is-hidden", !s.root.visible || this.hideNames || this.labelMode === "off" || (this.labelMode === "some" && !highlighted));
         s.label.classList.toggle("is-active", highlighted && !danger);
         s.label.classList.toggle("is-danger", danger);
+      }
+      // Fat and fascia would hide what is being pointed out.
+      for (const x of this.extras) {
+        x.visible = !!this.layerVisible.tissue && !dimOthers && !this.dangerIds.size;
+        x.castShadow = !x.material.transparent;
       }
       if (this.onRefresh) this.onRefresh();
     }

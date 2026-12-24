@@ -306,6 +306,46 @@ await check("Surgery", "Watch the film opens the operation's narrated film", asy
   expect(await page.$eval("#film-dialog", (d) => !d.open), "the film dialog did not close");
   return src.split("/").slice(-2).join("/");
 });
+await check("3D model", "Lifelike look: switches both ways, keeps the view, and gives way to the operation", async () => {
+  const ctx2 = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const p = await ctx2.newPage(), errors = [];
+  p.on("pageerror", (e) => errors.push(e.message));
+  p.on("console", (m) => m.type() === "error" && !/favicon|404/.test(m.text()) && errors.push(m.text()));
+  await p.goto(BASE + "#parotid", NAV);
+  await ready(p);
+  const look = () => p.evaluate(() => {
+    const v = window.ANATOMY.viewer;
+    return { on: v.lifelike, extras: v.extras.length, shown: v.extras.filter((x) => x.visible).length, hidden: [...v.hidden].join(), theta: v.spherical.theta.toFixed(3),
+      chip: /Fat & fascia/.test(document.querySelector("#layer-toggles").textContent), nerve: v.structures.get("facial_trunk").root.children[0].material.color.getHexString() };
+  });
+  await p.evaluate(() => { const v = window.ANATOMY.viewer; v.spherical.theta = -1; v.hidden.add("scm"); v.refresh(); });
+  const before = await look();
+  await p.click("#look-btn");
+  await p.waitForFunction(() => window.ANATOMY.viewer.extras.length > 0, null, { timeout: 20000 });
+  const life = await look();
+  expect(life.on && life.shown === life.extras && life.chip && life.nerve !== before.nerve, JSON.stringify(life));
+  expect(life.theta === before.theta && life.hidden === "scm", `the view changed: ${JSON.stringify(life)}`);
+  await p.click('[data-tab="surgery"]');
+  await p.waitForTimeout(400);
+  expect((await look()).shown === 0, "fat and fascia cover the operation");
+  await p.click('[data-tab="overview"]');
+  await p.waitForTimeout(400);
+  expect((await look()).shown === life.extras, "fat and fascia did not come back");
+  await p.reload(NAV);
+  await ready(p);
+  expect((await look()).extras === life.extras, "the look was not remembered");
+  await p.click("#look-btn");
+  await p.waitForTimeout(400);
+  const after = await look();
+  expect(!after.on && !after.extras && !after.chip && after.nerve === before.nerve, JSON.stringify(after));
+  await p.evaluate(() => { location.hash = "#thyroid"; });
+  await p.waitForFunction(() => window.ANATOMY.viewer.structures.has("thyroid") || window.ANATOMY.viewer.structures.has("thyroid_gland"), null, { timeout: 60000 }).catch(() => {});
+  await ready(p);
+  expect(await p.isHidden("#look-btn"), "the switch shows in a region without the look");
+  await ctx2.close();
+  expect(!errors.length, errors.join(" | "));
+  return `${life.extras} extra surfaces`;
+});
 await check("3D model", "Surgeon's-eye views and the drilled mastoidectomy", async () => {
   // The ear: Otoscope sets structures aside and lights from the eye, Reset restores them;
   // the mastoidectomy steps drill the bone away and leaving the walkthrough fills it back.
