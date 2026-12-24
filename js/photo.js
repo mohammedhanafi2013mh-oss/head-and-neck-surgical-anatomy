@@ -100,6 +100,8 @@
     Object.assign(material.defines, { FEATURE_DOF: 0, FEATURE_FOG: 0 });
   }
 
+  const ENOUGH = 500; // samples; more makes no visible difference and drains the battery
+
   class Photo {
     constructor(viewer, onProgress) {
       this.viewer = viewer;
@@ -161,17 +163,23 @@
       v.labelLayer.hidden = true;
       const { radius, theta, phi } = v.spherical;
       const view = [radius, theta, phi, v.target.x, v.target.y, v.target.z, v.renderer.domElement.width].join();
+      const moved = view !== this.lastView;
+      if (this.finished && !moved && !this.saveAs && !document.hidden && !this.wasHidden) return true; // the picture stays up
+      this.wasHidden = document.hidden; // drawn again on return: the screen may have been cleared
       v.render(true); // places the camera; draws nothing
-      if (view !== this.lastView) {
+      if (moved) {
         this.lastView = view;
+        this.finished = pt.pausePathTracing = false;
         this.scene.environmentRotation.copy(v.camera.rotation);
         pt.updateCamera();
         pt.updateEnvironment();
       }
       pt.renderSample();
-      this.onProgress(Math.floor(pt.samples));
-      if (this.saveAs) {
-        const name = this.saveAs;
+      const n = Math.floor(pt.samples);
+      const name = this.saveAs;
+      if (n >= ENOUGH || (name && n >= 1)) this.finished = pt.pausePathTracing = true;
+      this.onProgress(n, this.finished);
+      if (name && n >= 1) {
         this.saveAs = null;
         this.download(name);
       }
@@ -189,10 +197,26 @@
       if (g.fillStyle === "rgba(0, 0, 0, 0)") g.fillStyle = getComputedStyle(document.body).backgroundColor;
       g.fillRect(0, 0, c.width, c.height);
       g.drawImage(src, 0, 0);
+      const data = c.toDataURL("image/png");
+      const native = window.Capacitor?.Plugins;
+      if (native?.Filesystem && native.Share) return this.share(native, name, data);
       const a = document.createElement("a");
-      a.href = c.toDataURL("image/png");
+      a.href = data;
       a.download = name;
       a.click();
+    }
+
+    // Android apps can't download from the page: hand the picture to the phone's
+    // share sheet, to keep in Photos or Files or to send.
+    async share({ Filesystem, Share }, name, data) {
+      try {
+        const file = await Filesystem.writeFile({ path: name, data: data.split(",")[1], directory: "CACHE" });
+        await Share.share({ files: [file.uri], dialogTitle: "Save or send the image" });
+      } catch (e) {
+        if (/cancell?ed/i.test(e?.message || "")) return; // closed without choosing
+        console.warn(e);
+        this.onError && this.onError();
+      }
     }
 
     stop() {

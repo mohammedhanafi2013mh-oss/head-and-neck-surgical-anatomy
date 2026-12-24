@@ -362,6 +362,12 @@ await check("3D model", "Render makes a path-traced image and Close returns to t
       document.querySelector("#photo-save").click();
     }));
     expect(red > 200, `the render is empty (${red} of 10000 points show tissue)`);
+    const kept = () => page.evaluate(() => [document.querySelector("#photo-status").textContent, window.ANATOMY.viewer.renderHook !== null]);
+    const done = await kept();
+    await page.waitForTimeout(700);
+    expect(/^Finished/.test(done[0]) && (await kept())[0] === done[0], `saving did not finish the render: "${done[0]}"`);
+    await page.evaluate(() => { window.ANATOMY.viewer.spherical.theta += 0.2; });
+    await page.waitForFunction(() => /^Rendering|sharpens/.test(document.querySelector("#photo-status").textContent), null, { timeout: 10000 });
     expect(gap < 5000, `the page froze for ${Math.round(gap / 1000)} s`);
   }
   await page.click("#photo-close");
@@ -565,6 +571,39 @@ await check("Phone", "Fits the screen with no sideways scrolling", async () => {
   await phone.page.tap("#layers-toggle");
   await shot(phone.page, "07-phone.png", "Phone (iPhone 13 size)");
   return `${w[1]} px`;
+});
+await check("Phone", "Android's back button closes what is open, then goes home, then leaves the app", async () => {
+  const ctx2 = await browser.newContext({ ...devices["Pixel 7"], browserName: undefined, defaultBrowserType: undefined });
+  const p = await ctx2.newPage();
+  await p.addInitScript(() => { // stands in for the native side of @capacitor/app
+    window.left = 0;
+    window.Capacitor = { Plugins: { App: { addListener: (name, f) => { if (name === "backButton") window.back = f; }, minimizeApp: () => { window.left++; } } } };
+  });
+  await p.goto(BASE + "#parotid/facial_trunk", NAV);
+  await ready(p);
+  const at = () => p.evaluate(() => ({ dialog: !!document.querySelector("dialog[open]"), structure: !!document.querySelector("#panel-body [data-back]"),
+    home: !document.querySelector("#home").hidden, left: window.left }));
+  const back = () => p.evaluate(() => window.back({ canGoBack: true }));
+  await p.click("#search-open");
+  const seen = [await at()];
+  for (let i = 0; i < 4; i++) { await back(); await p.waitForTimeout(300); seen.push(await at()); }
+  await ctx2.close();
+  const say = seen.map((s) => (s.left ? "left" : s.home ? "home" : s.dialog ? "search" : s.structure ? "structure" : "region")).join(" → ");
+  expect(say === "search → structure → region → home → left", say);
+  return say;
+});
+await check("Phone", "In the Android app, Save image hands the picture to the share sheet", async () => {
+  const r = await phone.page.evaluate(async () => {
+    const calls = [], real = window.Capacitor;
+    window.Capacitor = { Plugins: { // stands in for the native side
+      Filesystem: { writeFile: async (o) => { calls.push(o); return { uri: "file:///cache/" + o.path }; } },
+      Share: { share: async (o) => { calls.push(o); } } } };
+    const p = new window.ANATOMY.Photo(window.ANATOMY.viewer, () => {});
+    await p.download("test-render.png");
+    window.Capacitor = real;
+    return [calls[0].path, calls[0].directory, calls[0].data.slice(0, 5), calls[1].files[0]];
+  });
+  expect(r.join() === "test-render.png,CACHE,iVBOR,file:///cache/test-render.png", r.join()); // iVBOR: a PNG
 });
 await check("Phone", "Dragging with two fingers pans the model", async () => {
   const cdp = await phone.ctx.newCDPSession(phone.page);
