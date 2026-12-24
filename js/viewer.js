@@ -43,9 +43,7 @@
     node: { color: 0xb08a72, roughness: 0.5, clearcoat: 0.4 },
     cartilage: { color: 0xdcb8a6, roughness: 0.5, clearcoat: 0.25 },
     skin: { color: 0xd3a68e, roughness: 0.55, clearcoat: 0.1, clearcoatRoughness: 0.5, sheen: 0.4, sheenColor: 0xffc2ad },
-    fat: { color: 0xd9b469, roughness: 0.42, clearcoat: 0.6, clearcoatRoughness: 0.3, sheen: 0.2, sheenColor: 0xfff0c8 },
-    // A thin moist film, seen in patches (see LIFE.fascia).
-    fascia: { color: 0xe6d3c6, roughness: 0.3, clearcoat: 0.8, clearcoatRoughness: 0.2 }
+    fat: { color: 0xd9b469, roughness: 0.42, clearcoat: 0.6, clearcoatRoughness: 0.3, sheen: 0.2, sheenColor: 0xfff0c8 }
   };
 
   // How much baked ambient occlusion darkens the most enclosed surfaces (0–1).
@@ -235,7 +233,6 @@
   const SCATTER = {
     skin: { wrap: 0.5, color: 0xff5a3c },
     fat: { wrap: 0.5, color: 0xffa040 },
-    fascia: { wrap: 0.3, color: 0xffc0a8 },
     muscle: { wrap: 0.35, color: 0xff3a28 },
     gland: { wrap: 0.4, color: 0xff7a48 },
     mucosa: { wrap: 0.45, color: 0xff4a3c },
@@ -317,10 +314,7 @@
       float end = min(along - uSpan.x, uSpan.y - along) / len + (fine - 0.5) * 0.09 + (bundle - 0.5) * 0.07;
       float tendon = (1.0 - smoothstep(0.015, 0.1, end)) * 0.85;
       c = mix(c, ${rgb(0xd8c8ae)} * (0.8 + 0.3 * hair), tendon);
-      // Fascia: a thin pale film left on in patches.
-      float film = smoothstep(0.5, 0.75, fbm(p * 1.3 + 21.0));
-      c = mix(c, ${rgb(0xcfa79a)}, film * 0.22);
-      wet = 0.55 + 0.45 * film;` },
+      wet = 0.55 + 0.45 * fbm(p * 1.3 + 21.0);` },
     gland: { strength: 0.03, code: `
       vec3 w = p + (vnoise4(p * 2.3).xyz - 0.5) * 0.45;
       w += (vnoise4(p * 9.0).xyz - 0.5) * 0.09;
@@ -380,10 +374,6 @@
       c = mix(c, ${rgb(0xb9724a)}, (1.0 - smoothstep(0.0, 0.25, k.y)) * 0.3 * f2);
       c = mix(c, ${rgb(0xa8382c)}, (1.0 - smoothstep(0.012, 0.03 + px, k.y)) * smoothstep(0.5, 0.65, fbm(p * 1.2 + 27.0)) * 0.55);
       wet = 0.5 + 0.5 * fbm(p * 2.2 + 5.0);` },
-    fascia: { strength: 0.01, code: `
-      float sheet = smoothstep(0.42, 0.66, fbm(p * 0.9 + 3.0)), strands = vnoise(p * 9.0 + (vnoise4(p * 4.0).xyz - 0.5) * 3.0);
-      h = strands * 0.6 + fbm(p * 5.0) * 0.4;
-      diffuseColor.a *= sheet * (0.45 + 0.55 * strands);` },
     duct: { strength: 0.005, code: `
       h = fbm(p * 10.0);
       c *= 0.86 + 0.22 * fbm(p * 6.0);
@@ -506,7 +496,7 @@
       this.layerVisible = {};
       this.focusIds = new Set();
       this.lifelike = false; // the look asked for; regions without one stay as they are
-      this.extras = []; // fat and fascia of the lifelike look
+      this.extras = []; // the fat of the lifelike look
       this.extraLayers = [];
       // Materials of the last region. Freed once the next one has drawn, so that it can
       // take over their compiled shaders instead of waiting seconds for new ones.
@@ -701,8 +691,8 @@
     }
 
     // The extra tissue of the lifelike look (region.lifelike): better shapes for
-    // some structures, and fat and fascia round them. The latter are scenery, not
-    // structures: no notes, no labels, and taps go through to what lies behind.
+    // some structures, and fat between them. The fat is scenery, not a
+    // structure: no notes, no label, and taps go through to what lies behind.
     addLifelike(life, built) {
       const add = (mesh) => {
         mesh.receiveShadow = true;
@@ -718,15 +708,7 @@
         for (const o of same.objects) { o.geometry.dispose(); o.material.dispose(); }
         Object.assign(same, item);
       }
-      for (const id of life.fascia) {
-        for (const o of built.find((b) => b.id === id).objects) { // the surface itself, lifted a little
-          const g = o.geometry.clone(), p = g.attributes.position, n = g.attributes.normal;
-          for (let i = 0; i < p.count; i++) p.setXYZ(i, p.getX(i) + n.getX(i) * 0.04, p.getY(i) + n.getY(i) * 0.04, p.getZ(i) + n.getZ(i) * 0.04);
-          g.deleteAttribute("color");
-          add(new THREE.Mesh(g, helpers.tissue("fascia", { opacity: 0.5 })));
-        }
-      }
-      this.extraLayers = [{ id: "tissue", label: "Fat & fascia", defaultOn: true }];
+      this.extraLayers = [{ id: "tissue", label: "Fat", defaultOn: true }];
     }
 
     setLayer(id, on) {
@@ -818,10 +800,10 @@
         s.label.classList.toggle("is-active", highlighted && !danger);
         s.label.classList.toggle("is-danger", danger);
       }
-      // Fat and fascia would hide what is being pointed out.
+      // The fat would hide what is being pointed out.
       for (const x of this.extras) {
         x.visible = !!this.layerVisible.tissue && !dimOthers && !this.dangerIds.size;
-        x.castShadow = !x.material.transparent;
+        x.castShadow = true;
       }
       if (this.onRefresh) this.onRefresh();
     }

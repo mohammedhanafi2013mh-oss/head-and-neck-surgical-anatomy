@@ -316,7 +316,7 @@ await check("3D model", "Lifelike look: switches both ways, keeps the view, and 
   const look = () => p.evaluate(() => {
     const v = window.ANATOMY.viewer;
     return { on: v.lifelike, extras: v.extras.length, shown: v.extras.filter((x) => x.visible).length, hidden: [...v.hidden].join(), theta: v.spherical.theta.toFixed(3),
-      chip: /Fat & fascia/.test(document.querySelector("#layer-toggles").textContent), nerve: v.structures.get("facial_trunk").root.children[0].material.color.getHexString() };
+      chip: /Fat/.test(document.querySelector("#layer-toggles").textContent), nerve: v.structures.get("facial_trunk").root.children[0].material.color.getHexString() };
   });
   await p.evaluate(() => { const v = window.ANATOMY.viewer; v.spherical.theta = -1; v.hidden.add("scm"); v.refresh(); });
   const before = await look();
@@ -327,10 +327,10 @@ await check("3D model", "Lifelike look: switches both ways, keeps the view, and 
   expect(life.theta === before.theta && life.hidden === "scm", `the view changed: ${JSON.stringify(life)}`);
   await p.click('[data-tab="surgery"]');
   await p.waitForTimeout(400);
-  expect((await look()).shown === 0, "fat and fascia cover the operation");
+  expect((await look()).shown === 0, "the fat covers the operation");
   await p.click('[data-tab="overview"]');
   await p.waitForTimeout(400);
-  expect((await look()).shown === life.extras, "fat and fascia did not come back");
+  expect((await look()).shown === life.extras, "the fat did not come back");
   await p.reload(NAV);
   await ready(p);
   expect((await look()).extras === life.extras, "the look was not remembered");
@@ -344,7 +344,7 @@ await check("3D model", "Lifelike look: switches both ways, keeps the view, and 
   expect(await p.isHidden("#look-btn"), "the switch shows in a region without the look");
   await ctx2.close();
   expect(!errors.length, errors.join(" | "));
-  return `${life.extras} extra surfaces`;
+  return `${life.extras} extra surface`;
 });
 await check("3D model", "Surgeon's-eye views and the drilled mastoidectomy", async () => {
   // The ear: Otoscope sets structures aside and lights from the eye, Reset restores them;

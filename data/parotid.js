@@ -35,8 +35,8 @@ window.ANATOMY.regions.parotid = {
     refs: ["gray", "scottbrown", "davis"]
   },
 
-  // The "Lifelike" look: extra meshes (tools/lifelike_parotid.py), and the structures under a film of fascia.
-  lifelike: { meshes: "parotid-lifelike", look: { fat: { kind: "fat" }, auricle: { kind: "skin" } }, fascia: ["masseter", "scm"] },
+  // The "Lifelike" look: extra meshes (tools/lifelike_parotid.py).
+  lifelike: { meshes: "parotid-lifelike", look: { fat: { kind: "fat" }, auricle: { kind: "skin" } } },
 
   // Guided dissection: layers from superficial to deep ("keep" stays on throughout).
   dissection: {"keep": ["bone"], "order": ["superficial", "lymph", "gland", "vein", "nerve", "artery", "muscle", "context", "deep"]},
