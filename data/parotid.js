@@ -35,8 +35,11 @@ window.ANATOMY.regions.parotid = {
     refs: ["gray", "scottbrown", "davis"]
   },
 
-  // The "Lifelike" look: extra meshes (tools/lifelike_parotid.py).
-  lifelike: { meshes: "parotid-lifelike", look: { fat: { kind: "fat" }, auricle: { kind: "skin" } } },
+  // The "Lifelike" look: extra meshes (tools/lifelike_parotid.py), and how the muscles run (see layFibres in viewer.js).
+  lifelike: { meshes: "parotid-lifelike", look: { fat: { kind: "fat" }, auricle: { kind: "skin" } },
+    fibres: { masseter: { dir: [0, 1, 0.35], tendon: [0.07, 0.34] }, scm: { tendon: [0.12, 0.16] },
+      facial_muscles: { tendon: [0.02, 0.02] }, platysma: { tendon: [0.02, 0.02] } } // these end in skin, not tendon
+   },
 
   // Guided dissection: layers from superficial to deep ("keep" stays on throughout).
   dissection: {"keep": ["bone"], "order": ["superficial", "lymph", "gland", "vein", "nerve", "artery", "muscle", "context", "deep"]},

@@ -315,7 +315,8 @@ await check("3D model", "Lifelike look: switches both ways, keeps the view, and 
   await ready(p);
   const look = () => p.evaluate(() => {
     const v = window.ANATOMY.viewer;
-    return { on: v.lifelike, extras: v.extras.length, shown: v.extras.filter((x) => x.visible).length, hidden: [...v.hidden].join(), theta: v.spherical.theta.toFixed(3),
+    return { on: v.lifelike, extras: v.extras.length, dark: getComputedStyle(document.querySelector(".viewer-wrap")).backgroundImage.includes("13, 15, 18"),
+      fibres: !!v.structures.get("masseter").root.children[0].geometry.attributes.fib, shown: v.extras.filter((x) => x.visible).length, hidden: [...v.hidden].join(), theta: v.spherical.theta.toFixed(3),
       chip: /Fat/.test(document.querySelector("#layer-toggles").textContent), nerve: v.structures.get("facial_trunk").root.children[0].material.color.getHexString() };
   });
   await p.evaluate(() => { const v = window.ANATOMY.viewer; v.spherical.theta = -1; v.hidden.add("scm"); v.refresh(); });
@@ -323,7 +324,7 @@ await check("3D model", "Lifelike look: switches both ways, keeps the view, and 
   await p.click("#look-btn");
   await p.waitForFunction(() => window.ANATOMY.viewer.extras.length > 0, null, { timeout: 20000 });
   const life = await look();
-  expect(life.on && life.shown === life.extras && life.chip && life.nerve !== before.nerve, JSON.stringify(life));
+  expect(life.on && life.shown === life.extras && life.chip && life.dark && life.fibres && life.nerve !== before.nerve, JSON.stringify(life));
   expect(life.theta === before.theta && life.hidden === "scm", `the view changed: ${JSON.stringify(life)}`);
   await p.click('[data-tab="surgery"]');
   await p.waitForTimeout(400);
@@ -337,7 +338,7 @@ await check("3D model", "Lifelike look: switches both ways, keeps the view, and 
   await p.click("#look-btn");
   await p.waitForTimeout(400);
   const after = await look();
-  expect(!after.on && !after.extras && !after.chip && after.nerve === before.nerve, JSON.stringify(after));
+  expect(!after.on && !after.dark && !after.fibres && !after.extras && !after.chip && after.nerve === before.nerve, JSON.stringify(after));
   await p.evaluate(() => { location.hash = "#thyroid"; });
   await p.waitForFunction(() => window.ANATOMY.viewer.structures.has("thyroid") || window.ANATOMY.viewer.structures.has("thyroid_gland"), null, { timeout: 60000 }).catch(() => {});
   await ready(p);

@@ -125,6 +125,8 @@ button, select { font: inherit; color: inherit; }
   min-height: 520px;
   height: calc(100vh - 140px);
 }
+.viewer-wrap.studio { background: radial-gradient(ellipse at 45% 40%, #2b3036 0%, #0d0f12 100%); }
+.viewer-wrap.studio .viewer-hint, .viewer-wrap.studio .viewer-badge { color: #b9bec5; }
 .viewer { position: absolute; inset: 0; }
 /* Surgeon's-eye views: the round, vignetted field of a scope. */
 .scope-mask {

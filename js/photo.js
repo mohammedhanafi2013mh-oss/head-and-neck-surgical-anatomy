@@ -196,6 +196,7 @@
       const g = c.getContext("2d");
       g.fillStyle = getComputedStyle(this.viewer.container).backgroundColor || "#f4f1ec";
       if (g.fillStyle === "rgba(0, 0, 0, 0)") g.fillStyle = getComputedStyle(document.body).backgroundColor;
+      if (this.viewer.studio) g.fillStyle = "#1b1f23"; // the lifelike look's dark background
       g.fillRect(0, 0, c.width, c.height);
       g.drawImage(src, 0, 0);
       const data = c.toDataURL("image/png");
