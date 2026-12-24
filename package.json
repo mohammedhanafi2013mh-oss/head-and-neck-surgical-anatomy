@@ -22,6 +22,8 @@
     "@capacitor/assets": "3.0.5",
     "@capacitor/cli": "7.6.9",
     "@capacitor/core": "7.6.9",
+    "@capacitor/filesystem": "7.1.9",
+    "@capacitor/share": "7.0.4",
     "electron": "33.4.11",
     "electron-builder": "25.1.8",
     "playwright": "1.56.1"

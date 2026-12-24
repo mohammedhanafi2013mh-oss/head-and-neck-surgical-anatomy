@@ -347,9 +347,10 @@
     photoStatus.textContent = "Preparing the render…";
     photoBar.hidden = false;
     $("#photo-btn").setAttribute("aria-pressed", "true");
-    const p = new window.ANATOMY.Photo(viewer, (n) => {
-      photoStatus.textContent = n < 0 ? "Preparing the render… the first one can take a minute" : n < 2 ? "Rendering…" : `${n} samples · sharpens as it runs`;
+    const p = new window.ANATOMY.Photo(viewer, (n, finished) => {
+      photoStatus.textContent = finished ? `Finished · ${n} samples` : n < 0 ? "Preparing the render… the first one can take a minute" : n < 2 ? "Rendering…" : `${n} samples · sharpens as it runs`;
     });
+    p.onError = () => { photoStatus.textContent = "The image couldn't be saved."; };
     photo = p;
     try {
       await p.start();
