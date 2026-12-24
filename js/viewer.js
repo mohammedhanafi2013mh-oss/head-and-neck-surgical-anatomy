@@ -31,11 +31,12 @@
   // The "Lifelike" look: colours nearer to the operating field, with fibre
   // bundles, lobules, fat and fine vessels drawn in the shader (LIFE below).
   // On while a region is built that way; see load().
-  let lifelike = false;
+  let lifelike = null;
   const LIFELIKE_TISSUE = {
-    bone: { color: 0xd9c8a6, roughness: 0.68, clearcoat: 0.12, clearcoatRoughness: 0.5 },
-    muscle: { color: 0x87332c, roughness: 0.5, clearcoat: 0.45, clearcoatRoughness: 0.38, sheen: 0.25, sheenColor: 0xffb0a0 },
-    gland: { color: 0xcfa583, roughness: 0.5, clearcoat: 0.45, clearcoatRoughness: 0.35, sheen: 0.2, sheenColor: 0xffd6b8 },
+    bone: { color: 0xcbbb9f, roughness: 0.62, clearcoat: 0.16, clearcoatRoughness: 0.45 },
+    tooth: { color: 0xe3dac6, roughness: 0.28, clearcoat: 0.7, clearcoatRoughness: 0.15 },
+    muscle: { color: 0xa9483d, roughness: 0.5, clearcoat: 0.4, clearcoatRoughness: 0.36, sheen: 0.3, sheenColor: 0xffb0a0 },
+    gland: { color: 0xd6ad7c, roughness: 0.52, clearcoat: 0.4, clearcoatRoughness: 0.35, sheen: 0.2, sheenColor: 0xffd6b8 },
     duct: { color: 0xdccbb0, roughness: 0.4, clearcoat: 0.5 },
     artery: { color: 0xb03a30, roughness: 0.38, clearcoat: 0.55, clearcoatRoughness: 0.28 },
     vein: { color: 0x4a4f7c, roughness: 0.36, clearcoat: 0.6, clearcoatRoughness: 0.25 },
@@ -100,12 +101,6 @@
         ).normalize();
       }
       mesh.material.userData.fiber.copy(v);
-      let lo = Infinity, hi = -Infinity;
-      for (let i = 0; i < pos.count; i++) {
-        const d = pos.getX(i) * v.x + pos.getY(i) * v.y + pos.getZ(i) * v.z;
-        lo = Math.min(lo, d); hi = Math.max(hi, d);
-      }
-      mesh.material.userData.span.set(lo, hi);
     },
 
     // Decode a region's packed meshes (from tools/export_zanatomy.py) into
@@ -139,7 +134,7 @@
         geo.setIndex(new THREE.BufferAttribute(new Index(bin, m.indices, m.indexCount), 1));
         geo.computeVertexNormals();
         geo.computeBoundingBox();
-        const material = helpers.tissue(style.kind, style);
+        const material = helpers.tissue(lifelike && /tooth/i.test(m.name) ? "tooth" : style.kind, style);
         if (style.drill) addDrill(material);
         const aoStrength = style.ao ?? AO_STRENGTH; // a structure deep inside others can ask for less
         if (m.ao !== undefined && aoStrength > 0) {
@@ -155,7 +150,10 @@
           material.vertexColors = true;
         }
         const mesh = new THREE.Mesh(geo, material);
-        if (style.kind === "muscle") helpers.setFiberDirection(mesh);
+        if (style.kind === "muscle") {
+          helpers.setFiberDirection(mesh);
+          if (lifelike) layFibres(mesh, lifelike.fibres && lifelike.fibres[m.id]);
+        } else if (lifelike && style.kind === "gland") lobulate(mesh);
         if (!byId.has(m.id)) byId.set(m.id, []);
         byId.get(m.id).push(mesh);
       }
@@ -180,6 +178,100 @@
       return [v.x, v.y, v.z];
     }
   };
+
+  // Lifelike muscle: coordinates that run with the fibres. The muscle is cut into
+  // slices along its line of pull; each point is placed by where it lies in its
+  // slice, so fibres bend with the belly and gather where it narrows.
+  // opts: dir (line of pull, towards the upper end), tendon ([lower, upper] share).
+  function layFibres(mesh, opts = {}) {
+    const pos = mesh.geometry.attributes.position, n = pos.count, N = 18;
+    const d = opts.dir ? V3(opts.dir).normalize() : mesh.material.userData.fiber.clone();
+    if (d.y < 0) d.negate();
+    const P = Array.from({ length: n }, (_, i) => new THREE.Vector3().fromBufferAttribute(pos, i));
+    const mean = P.reduce((a, p) => a.add(p), new THREE.Vector3()).divideScalar(n);
+    // Widest direction across the pull, then the thickness.
+    const a0 = new THREE.Vector3(1, 0, 0).cross(d).normalize(), b0 = d.clone().cross(a0);
+    let aa = 0, ab = 0, bb = 0;
+    const q = new THREE.Vector3();
+    for (const p of P) { q.subVectors(p, mean); const x = q.dot(a0), y = q.dot(b0); aa += x * x; ab += x * y; bb += y * y; }
+    const turn = 0.5 * Math.atan2(2 * ab, aa - bb);
+    const u = a0.clone().multiplyScalar(Math.cos(turn)).addScaledVector(b0, Math.sin(turn)), v = d.clone().cross(u);
+    const S = P.map((p) => p.dot(d)), lo = Math.min(...S), hi = Math.max(...S), step = (hi - lo) / (N - 1) || 1;
+    let slices = Array.from({ length: N }, () => ({ min: Infinity, max: -Infinity, y: 0, w: 0 }));
+    P.forEach((p, i) => {
+      const s = slices[Math.round((S[i] - lo) / step)], x = p.dot(u);
+      s.min = Math.min(s.min, x); s.max = Math.max(s.max, x); s.y += p.dot(v); s.w++;
+    });
+    const full = slices.filter((s) => s.w > 2).map((s) => s);
+    slices = slices.map((s, i) => (s.w > 2 ? s : full.reduce((best, f) => (Math.abs(slices.indexOf(f) - i) < Math.abs(slices.indexOf(best) - i) ? f : best), full[0])))
+      .map((s) => [(s.min + s.max) / 2, (s.max - s.min) / 2, s.y / s.w]);
+    for (let k = 0; k < 3; k++) slices = slices.map((s, i) => s.map((x, j) => (slices[Math.max(0, i - 1)][j] + 2 * x + slices[Math.min(N - 1, i + 1)][j]) / 4));
+    const typical = slices.reduce((a, s) => a + s[1], 0) / N;
+    const fib = new Float32Array(n * 3);
+    P.forEach((p, i) => {
+      const f = (S[i] - lo) / step, k = Math.min(N - 2, Math.floor(f)), t = f - k;
+      const [cx, w, cy] = slices[k].map((x, j) => x * (1 - t) + slices[k + 1][j] * t);
+      fib[i * 3] = (p.dot(u) - cx) * (typical / Math.max(w, typical * 0.35));
+      fib[i * 3 + 1] = p.dot(v) - cy;
+      fib[i * 3 + 2] = S[i];
+    });
+    mesh.geometry.setAttribute("fib", new THREE.BufferAttribute(fib, 3));
+    mesh.material.userData.span.set(lo, hi);
+    if (opts.tendon) mesh.material.userData.tendon.set(...opts.tendon);
+  }
+
+  // Lifelike gland: a finer mesh, raised into rounded lobules. The attribute
+  // "lump" keeps the height (0 in the grooves, 1 on top) for the colour.
+  function lobulate(mesh) {
+    const g = mesh.geometry;
+    let pos = [...g.attributes.position.array], col = g.attributes.color ? [...g.attributes.color.array] : null, idx = [...g.index.array];
+    const long = Math.max(...g.boundingBox.getSize(new THREE.Vector3()).toArray());
+    for (let pass = 0; pass < 4 && idx.length / 3 < 24000 && Math.sqrt((long * long) / (idx.length / 6)) > 0.045; pass++) {
+      const mid = new Map(), next = [];
+      const half = (a, b) => {
+        const key = a < b ? a * 1e6 + b : b * 1e6 + a;
+        if (!mid.has(key)) {
+          mid.set(key, pos.length / 3);
+          for (let j = 0; j < 3; j++) pos.push((pos[a * 3 + j] + pos[b * 3 + j]) / 2);
+          if (col) for (let j = 0; j < 3; j++) col.push((col[a * 3 + j] + col[b * 3 + j]) / 2);
+        }
+        return mid.get(key);
+      };
+      for (let i = 0; i < idx.length; i += 3) {
+        const [a, b, c] = [idx[i], idx[i + 1], idx[i + 2]], ab = half(a, b), bc = half(b, c), ca = half(c, a);
+        next.push(a, ab, ca, ab, b, bc, ca, bc, c, ab, bc, ca);
+      }
+      idx = next;
+    }
+    g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+    if (col) g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
+    g.setIndex(idx);
+    g.deleteAttribute("normal");
+    g.computeVertexNormals();
+    const rand = (x, y, z, k) => { const t = Math.sin(x * 127.1 + y * 311.7 + z * 74.7 + k * 19.3) * 43758.5453; return t - Math.floor(t); };
+    const height = (x, y, z) => { // rounded cells: 1 at a centre, 0 at the border
+      const i = Math.floor(x), j = Math.floor(y), k = Math.floor(z);
+      let a = 9, b = 9;
+      for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) for (let dz = -1; dz <= 1; dz++) {
+        const X = i + dx, Y = j + dy, Z = k + dz;
+        const e = Math.hypot(X + rand(X, Y, Z, 0) * 0.85 - x, Y + rand(X, Y, Z, 1) * 0.85 - y, Z + rand(X, Y, Z, 2) * 0.85 - z);
+        if (e < a) { b = a; a = e; } else if (e < b) b = e;
+      }
+      const t = Math.min(1, (b - a) / 0.55);
+      return Math.sqrt(t * (2 - t));
+    };
+    const p = g.attributes.position, nrm = g.attributes.normal, lump = new Float32Array(p.count);
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+      const l = height(x * 2.3, y * 2.3, z * 2.3) * 0.65 + height(x * 5 + 9, y * 5, z * 5) * 0.35;
+      lump[i] = l;
+      const up = (l - 0.6) * 0.1;
+      p.setXYZ(i, x + nrm.getX(i) * up, y + nrm.getY(i) * up, z + nrm.getZ(i) * up);
+    }
+    g.setAttribute("lump", new THREE.BufferAttribute(lump, 1));
+    g.computeVertexNormals();
+    g.computeBoundingBox();
+  }
 
   // Procedural surface relief, added to the standard shader as bump mapping
   // from a height field in object space (centimetres): fibre bundles on
@@ -243,6 +335,7 @@
     duct: { wrap: 0.3, color: 0xffeab8 },
     artery: { wrap: 0.25, color: 0xff2414 },
     vein: { wrap: 0.2, color: 0x6a6cff },
+    tooth: { wrap: 0.3, color: 0xffe2c0 },
     bone: { wrap: 0.12, color: 0xffd8a8 }
   };
   // Lifelike surfaces: each sets h (relief), c (colour) and wet (0 dry – 1 moist)
@@ -264,9 +357,11 @@
   }
   const LIFE_GLSL = `
     varying vec3 vObjPos;
-    uniform vec3 uFiber;
+    varying vec3 vFib;
+    varying float vLump;
     uniform float uBump;
     uniform vec2 uSpan;
+    uniform vec2 uTendon;
     uniform highp sampler3D uNoise;
     vec4 vnoise4(vec3 p) {
       vec3 i = floor(p), f = fract(p);
@@ -294,52 +389,59 @@
       return normalize(abs(det) * surfNorm - grad);
     }`;
   const LIFE = {
-    muscle: { strength: 0.022, code: `
-      float along = dot(p, uFiber);
-      vec3 ax = p - along * uFiber;
-      ax += (vnoise(p * 1.1) - 0.5) * 0.12;                         // bundles are never quite straight
-      vec3 q = ax * 7.0 + uFiber * along * 0.35;
-      float bundle = vnoise(q), fine = vnoise(ax * 26.0 + uFiber * along * 0.9), hair = vnoise(ax * 60.0 + uFiber * along * 1.6);
-      float cleft = 1.0 - smoothstep(0.0, 0.14, abs(bundle - 0.42));  // between bundles
+    muscle: { strength: 0.02, code: `
+      // vFib: across the muscle (x, y) and along it (z), see layFibres().
+      vec2 ax = vFib.xy + (vnoise4(vec3(vFib.xy * 0.7, vFib.z * 0.6)).xy - 0.5) * 0.16;
+      float along = vFib.z;
       float f1 = 1.0 - smoothstep(0.02, 0.07, px), f2 = 1.0 - smoothstep(0.008, 0.03, px);
-      fine = mix(0.5, fine, f1); hair = mix(0.5, hair, f2);
-      h = bundle * 0.55 + fine * 0.3 + hair * 0.15 - cleft * 0.25;
-      c *= 0.72 + 0.4 * fine + 0.22 * hair;
-      c = mix(c, c * vec3(0.62, 0.5, 0.5), cleft * 0.55);
-      c = mix(c, ${rgb(0xb4584a)}, smoothstep(0.45, 0.8, fbm(p * 0.9)) * 0.45);
-      float fat = smoothstep(0.6, 0.82, vnoise(ax * 17.0 + uFiber * along * 0.45 + 5.0)) * smoothstep(0.5, 0.7, fbm(p * 0.8 + 9.0));
-      c = mix(c, ${rgb(0xd9b888)}, fat * 0.28);
-      // Pale tendon fibres where the muscle ends.
-      float len = max(uSpan.y - uSpan.x, 0.001);
-      float end = min(along - uSpan.x, uSpan.y - along) / len + (fine - 0.5) * 0.09 + (bundle - 0.5) * 0.07;
-      float tendon = (1.0 - smoothstep(0.015, 0.1, end)) * 0.85;
-      c = mix(c, ${rgb(0xd8c8ae)} * (0.8 + 0.3 * hair), tendon);
-      wet = 0.55 + 0.45 * fbm(p * 1.3 + 21.0);` },
-    gland: { strength: 0.03, code: `
-      vec3 w = p + (vnoise4(p * 2.3).xyz - 0.5) * 0.45;
-      w += (vnoise4(p * 9.0).xyz - 0.5) * 0.09;
-      vec3 k = cells(w * 1.9);
-      float f2 = 1.0 - smoothstep(0.02, 0.07, px);
-      vec3 m = cells(w * 5.2 + 3.0);
-      float groove = 1.0 - smoothstep(0.0, 0.26, k.y), small = (1.0 - smoothstep(0.0, 0.3, m.y)) * f2;
-      float soft = smoothstep(0.35, 0.65, fbm(p * 1.1 + 13.0));       // capsule still on: lobules show through less
-      h = (1.0 - k.x * k.x) * 0.5 + (1.0 - m.x * m.x) * 0.2 * f2 * (1.0 - 0.6 * soft) - groove * 0.12;
-      c *= 0.9 + 0.16 * k.z + 0.1 * (m.z - 0.5) * f2;
-      c = mix(c, ${rgb(0xb5705c)}, smoothstep(0.4, 0.75, fbm(p * 1.4)) * 0.45);
-      c = mix(c, ${rgb(0xdcbd86)}, groove * (0.25 + 0.4 * fbm(p * 2.0)));  // fat in the septa
-      c *= 1.0 - small * 0.16 * (1.0 - 0.6 * soft);
-      c = mix(c, ${rgb(0xd9b9a0)}, soft * 0.3);
-      c = mix(c, ${rgb(0x9a3028)}, (1.0 - smoothstep(0.012, 0.03 + px, k.y)) * smoothstep(0.5, 0.66, fbm(p * 0.9 + 27.0)) * 0.6);  // vessels run in the septa
-      wet = 0.45 + 0.55 * soft;` },
-    bone: { strength: 0.009, code: `
-      float g = fbm(p * 3.0), f2 = 1.0 - smoothstep(0.01, 0.04, px);
-      float grain = fbm(p * 13.0), pore = smoothstep(0.66, 0.9, vnoise(p * 32.0)) * f2 * smoothstep(0.45, 0.7, fbm(p * 1.6 + 40.0));
-      h = g * 0.6 + grain * 0.4 * f2 - pore * 0.2;
-      c *= 0.86 + 0.2 * g + 0.1 * grain;
-      c = mix(c, ${rgb(0xc09a70)}, smoothstep(0.45, 0.8, fbm(p * 0.8 + 4.0)) * 0.4);
-      c = mix(c, ${rgb(0xb8705a)}, smoothstep(0.52, 0.85, fbm(p * 1.3 + 15.0)) * 0.3);
-      c *= 1.0 - pore * 0.22;
-      wet = 0.35 + 0.65 * smoothstep(0.4, 0.7, fbm(p * 1.2 + 31.0));` },
+      float bundle = vnoise(vec3(ax * 6.5, along * 0.3));
+      float fine = mix(0.5, vnoise(vec3(ax * 21.0, along * 0.7)), f1), hair = mix(0.5, vnoise(vec3(ax * 55.0, along * 1.2)), f2);
+      float cleft = 1.0 - smoothstep(0.0, 0.12, abs(bundle - 0.42));  // between bundles
+      h = bundle * 0.5 + fine * 0.35 + hair * 0.15 - cleft * 0.25;
+      c *= 0.78 + 0.32 * fine + 0.2 * hair;
+      c = mix(c, c * vec3(0.66, 0.52, 0.5), cleft * 0.6);
+      c = mix(c, c * vec3(1.12, 0.86, 0.82), smoothstep(0.4, 0.75, fbm(p * 0.7)) * 0.6);
+      // Connective tissue: fine pale lines between the fibres.
+      float line = smoothstep(0.5, 0.9, vnoise(vec3(ax * 34.0 + 5.0, along * 0.14))) * f1;
+      c = mix(c, ${rgb(0xe8c0b0)}, line * 0.3);
+      // White tendon, its fibres reaching into the muscle by different lengths.
+      vec2 e = vec2(along - uSpan.x, uSpan.y - along) / max(uSpan.y - uSpan.x, 0.001);
+      vec2 t = 1.0 - smoothstep(uTendon * 0.35, uTendon, e + uTendon * ((bundle - 0.5) * 0.7 + (vnoise(vec3(ax * 21.0, along * 0.7)) - 0.5) * 0.9));
+      float tendon = max(t.x, t.y);
+      c = mix(c, ${rgb(0xe9e0d2)} * (0.78 + 0.2 * fine + 0.14 * hair), tendon * 0.92);
+      wet = 0.6 + 0.4 * fbm(p * 1.3 + 21.0);` },
+    // The lobules themselves are in the shape, see lobulate(); this colours them.
+    gland: { strength: 0.022, code: `
+      vec3 w = p + (vnoise4(p * 6.0).xyz - 0.5) * 0.12;
+      vec3 k = cells(w * 6.0);
+      float f2 = 1.0 - smoothstep(0.03, 0.09, px), deep = 1.0 - vLump;
+      h = (1.0 - k.x * k.x) * 0.6 * f2 + vnoise(p * 26.0) * 0.12 * f2;
+      c *= 0.86 + 0.2 * vLump + 0.14 * (k.z - 0.5) * f2;
+      c = mix(c, ${rgb(0xb98058)}, deep * 0.55);
+      c = mix(c, ${rgb(0xc9886c)}, smoothstep(0.45, 0.75, fbm(p * 1.4)) * 0.35);
+      c = mix(c, ${rgb(0xecd3a2)}, smoothstep(0.55, 0.95, vLump) * 0.35);
+      wet = 0.5 + 0.4 * vnoise(p * 2.0);` },
+    // Dry ivory bone: stained in the hollows, polished on the ridges, with fine
+    // pores and shallow pits. No hairlines: they would read as fractures.
+    bone: { strength: 0.013, code: `
+      float f2 = 1.0 - smoothstep(0.012, 0.045, px), f1 = 1.0 - smoothstep(0.03, 0.12, px), open = 1.0;
+      #ifdef USE_COLOR
+        open = vColor.r;                                               // baked occlusion: 1 on ridges, low in hollows
+      #endif
+      float broad = fbm(p * 0.9), mottle = fbm(p * 3.4 + 7.0), grain = fbm(p * 15.0);
+      float pore = smoothstep(0.64, 0.86, vnoise(p * 34.0)) * smoothstep(0.38, 0.66, fbm(p * 1.9 + 40.0)) * f2;
+      float pit = smoothstep(0.7, 0.88, vnoise(p * 13.0 + 3.0)) * smoothstep(0.45, 0.7, fbm(p * 1.4 + 23.0)) * f1;
+      h = mottle * 0.5 + grain * 0.35 * f2 + broad * 0.4 - pore * 0.28 - pit * 0.3;
+      c *= 0.9 + 0.13 * mottle + 0.1 * (grain - 0.5) * f2;
+      c = mix(c, ${rgb(0xb89a72)} * (0.4 + 0.6 * open), smoothstep(0.46, 0.74, broad) * 0.38);   // older, yellower areas
+      c = mix(c, c * vec3(1.02, 0.8, 0.6), (1.0 - smoothstep(0.3, 0.85, open)) * 0.75);            // brown in the hollows
+      c = mix(c, ${rgb(0xe6dcc8)}, smoothstep(0.86, 1.0, open) * smoothstep(0.5, 0.75, mottle) * 0.3); // worn ridges
+      c *= 1.0 - pore * 0.3 - pit * 0.24;
+      wet = 0.25 + 0.55 * smoothstep(0.4, 0.7, fbm(p * 1.2 + 31.0));` },
+    tooth: { strength: 0.002, code: `
+      h = fbm(p * 8.0);
+      c *= 0.94 + 0.1 * fbm(p * 4.0);
+      wet = 0.9;` },
     node: { strength: 0.012, code: `
       h = fbm(p * 8.0);
       c *= 0.8 + 0.4 * fbm(p * 5.0);
@@ -391,6 +493,7 @@
     const spec = life || SURFACE[kind], sss = SCATTER[kind];
     material.userData.fiber = new THREE.Vector3(0, 1, 0);
     material.userData.span = new THREE.Vector2(-1e6, 1e6); // ends of the muscle along the fibre
+    material.userData.tendon = new THREE.Vector2(0.12, 0.12); // how much of each end is tendon
     material.customProgramCacheKey = () => (life ? "life-" : "tissue-") + kind;
     material.onBeforeCompile = (shader) => {
       if (sss) {
@@ -410,6 +513,11 @@
       );
       if (life) {
         shader.uniforms.uSpan = { value: material.userData.span };
+        shader.uniforms.uTendon = { value: material.userData.tendon };
+        shader.vertexShader = "attribute vec3 fib;\nvarying vec3 vFib;\nattribute float lump;\nvarying float vLump;\n" + shader.vertexShader.replace(
+          "#include <begin_vertex>",
+          "#include <begin_vertex>\n  vFib = fib;\n  vLump = lump;"
+        );
         shader.uniforms.uNoise = { value: noise3D() };
         shader.fragmentShader = LIFE_GLSL + shader.fragmentShader
           .replace("#include <color_fragment>", `#include <color_fragment>
@@ -645,10 +753,11 @@
       this.selectedId = null;
       const meta = Object.fromEntries(region.structures.map((s) => [s.id, s]));
       const life = this.lifelike && region.lifelike;
-      lifelike = !!life;
+      lifelike = life || null;
+      this.setStudio(!!life);
       const built = model.build(THREE, helpers);
       if (life) this.addLifelike(life, built);
-      lifelike = false;
+      lifelike = null;
       for (const item of built) {
         const info = meta[item.id];
         if (!info) continue;
@@ -866,6 +975,16 @@
     }
 
     // Scope light on: the room lights drop to a glow and the field turns round.
+    // The lifelike look stands in a dark studio, with a light from behind that
+    // picks out the edges (it moves with the camera, see render()).
+    setStudio(on) {
+      this.studio = on;
+      this.container.parentElement.classList.toggle("studio", on);
+      this.roomLights[2][1] = (on ? 2.2 : 0.4) * this.lightScale;
+      this.fill.intensity = this.roomLights[2][1];
+      if (!on) this.fill.position.set(8, -4, -6);
+    }
+
     setHeadlight(on) {
       this.headlight.intensity = on ? this.headlightPower : 0;
       for (const [light, base] of this.roomLights) light.intensity = on ? base * 0.12 : base;
@@ -918,6 +1037,10 @@
       const left = up.clone().cross(eye).normalize();
       this.key.position.copy(centre).addScaledVector(eye.add(up.multiplyScalar(0.7)).add(left.multiplyScalar(0.5)).normalize(), r * 2);
       this.key.target.position.copy(centre);
+      if (this.studio) {
+        const back = this.camera.position.clone().sub(this.target).normalize().negate();
+        this.fill.position.copy(back.multiplyScalar(0.9)).addScaledVector(left, -1).addScaledVector(this.camera.up, 0.55).multiplyScalar(r);
+      }
       if (placeOnly) return;
       this.renderer.render(this.scene, this.camera);
       for (const m of this.oldMaterials.splice(0)) m.dispose();
