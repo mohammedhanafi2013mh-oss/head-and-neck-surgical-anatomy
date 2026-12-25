@@ -198,7 +198,7 @@
       state.tab = "structures";
     }
     viewer.load(state.region, state.model);
-    lookBtn.hidden = !entry.lifelike || !viewer.renderer.capabilities.isWebGL2;
+    lookBtn.hidden = !viewer.renderer.capabilities.isWebGL2;
     sections.rebuild(state.model, entry.id);
     sections.setActive(state.tab === "sections");
     renderLayerToggles();
@@ -369,7 +369,7 @@
     if (photo) photo.saveAs = `${state.region.id}-render.png`;
   });
 
-  // Textbook colours or lifelike tissue, in the regions that have both. Remembered per browser.
+  // Textbook colours or lifelike tissue. A region's entry in the catalog can name a file of extra meshes for it. Remembered per browser.
   const lookBtn = $("#look-btn");
   const syncLook = () => lookBtn.setAttribute("aria-pressed", String(viewer.lifelike));
   try {
@@ -379,7 +379,13 @@
     viewer.lifelike = localStorage.getItem("look") === "lifelike" && viewer.renderer.capabilities.isWebGL2;
   } catch (e) {}
   syncLook();
+  // Leaving or reloading early on isn't a failure; a crash, or giving up after a long wait, is.
+  let openingSince = 0;
+  window.addEventListener("pagehide", () => {
+    if (openingSince && performance.now() - openingSince < 20000) try { localStorage.removeItem("look-opening"); } catch (e) {}
+  });
   viewer.onPreparing = (busy) => {
+    openingSince = busy ? openingSince || performance.now() : 0;
     const loading = $("#viewer-loading");
     loading.textContent = "Preparing the 3D view…";
     loading.hidden = !busy;

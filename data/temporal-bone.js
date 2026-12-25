@@ -8,7 +8,6 @@ window.ANATOMY = window.ANATOMY || { regions: {} };
 
 window.ANATOMY.regions.temporal_bone = {
   id: "temporal_bone",
-  lifelike: {},
   title: "Temporal bone & ear",
   subtitle: "External, middle and inner ear, the facial nerve through the temporal bone and the mastoid (right ear)",
 

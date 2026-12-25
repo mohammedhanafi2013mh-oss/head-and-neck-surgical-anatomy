@@ -335,6 +335,12 @@ await check("3D model", "Lifelike look: switches both ways, keeps the view, and 
   await p.reload(NAV);
   await ready(p);
   expect((await look()).extras === life.extras, "the look was not remembered");
+  // Reloading while it is still being prepared isn't a failure either.
+  await p.reload(NAV);
+  await p.waitForFunction(() => localStorage.getItem("look-opening"), null, { timeout: 5000, polling: 20 }).catch(() => {}); // over already on a fast machine
+  await p.reload(NAV);
+  await ready(p);
+  expect((await look()).on, "reloading while preparing gave up the look");
   await p.click("#look-btn");
   await p.waitForTimeout(400);
   const after = await look();
@@ -345,13 +351,21 @@ await check("3D model", "Lifelike look: switches both ways, keeps the view, and 
   await ready(p);
   expect(!(await look()).on, "still lifelike after it failed to open");
   expect(await p.evaluate(() => !localStorage.getItem("look-opening")), "the failed-opening mark was left behind");
-  await p.evaluate(() => { location.hash = "#thyroid"; });
-  await p.waitForFunction(() => window.ANATOMY.viewer.structures.has("thyroid") || window.ANATOMY.viewer.structures.has("thyroid_gland"), null, { timeout: 60000 }).catch(() => {});
+  // Every region has the look (without a graphics card, two are enough: each takes long).
+  await p.click("#look-btn");
   await ready(p);
-  expect(await p.isHidden("#look-btn"), "the switch shows in a region without the look");
+  const ids = await p.evaluate(() => window.ANATOMY.catalog.map((r) => r.id));
+  const seen = process.env.BROWSER_CHANNEL ? ids : ["thyroid", "skull_base"];
+  for (const id of seen) {
+    await p.evaluate((h) => { location.hash = "#" + h; }, id);
+    await p.waitForFunction((h) => document.querySelector("#region-select").value === h && document.querySelector("#viewer-loading").hidden && !window.ANATOMY.viewer.preparing, id, { timeout: 90000 });
+    await ready(p);
+    const s = await p.evaluate(() => ({ on: window.ANATOMY.viewer.studio, button: !document.querySelector("#look-btn").hidden }));
+    expect(s.on && s.button, `${id}: ${JSON.stringify(s)}`);
+  }
   await ctx2.close();
   expect(!errors.length, errors.join(" | "));
-  return `${life.extras} extra surface`;
+  return `${life.extras} extra surface; ${seen.length} regions opened`;
 });
 await check("3D model", "Surgeon's-eye views and the drilled mastoidectomy", async () => {
   // The ear: Otoscope sets structures aside and lights from the eye, Reset restores them;
