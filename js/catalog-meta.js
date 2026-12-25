@@ -114,7 +114,7 @@ window.ANATOMY.meta = {
     "film": {
       "src": "films/mastoidectomy/film.mp4",
       "poster": "films/mastoidectomy/poster.jpg",
-      "length": "3 min",
+      "length": "2 min",
       "title": "Cortical mastoidectomy (canal wall up)"
     }
   },
