@@ -23,7 +23,15 @@ async function open(b) {
   await p.addInitScript(() => { localStorage.setItem("guideSeen", "1"); localStorage.setItem("labelMode", "off"); });
   await p.goto((process.env.APP_URL || pathToFileURL(process.cwd() + "/index.html").href) + "#" + tl.region);
   const ready = () => p.waitForFunction(() => window.ANATOMY?.viewer?.structures?.size > 0 && document.querySelector("#viewer-loading").hidden && !ANATOMY.viewer.preparing, null, { timeout: 90000 });
-  await ready(); await p.click("#look-btn"); await p.waitForTimeout(400); await ready();
+  await ready();
+  if (tl.borrow) { // structures of another region's model, moved into this one's coordinates and handed to the scene as window.BORROWED
+    for (const f of tl.borrow.files) await p.addScriptTag({ path: f });
+    await p.evaluate(({ from, to, ids, off }) => {
+      const m = ANATOMY.models[to], build = m.build;
+      m.build = function (T, h) { window.BORROWED = Object.fromEntries(h.fromMeshes(from, ANATOMY.models[from].look).filter((x) => ids.includes(x.id)).map((x) => [x.id, x.objects.map((o) => { o.position.set(...off); return o; })])); return build.call(this, T, h); };
+    }, { ...tl.borrow, to: tl.region });
+  }
+  await p.click("#look-btn"); await p.waitForTimeout(400); await ready();
   await p.addStyleTag({ content: ".viewer-wrap{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;z-index:9999;border-radius:0!important;border:0!important}" });
   await p.waitForTimeout(700); if (tl.kit) await p.addScriptTag({ path: new URL("./kit.js", import.meta.url).pathname.replace(/^\/(\w:)/, "$1") });
   for (const f of [tl.scene].flat()) await p.addScriptTag({ path: `${FILM}/${f}` }); await p.addScriptTag({ path: new URL("./operate-page.js", import.meta.url).pathname.replace(/^\/(\w:)/, "$1") });

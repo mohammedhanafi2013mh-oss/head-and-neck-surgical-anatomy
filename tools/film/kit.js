@@ -92,17 +92,19 @@ window.FILM_KIT = () => {
         for (let i = 0; i < na; i++) { const x = rowA(i / (na - 1)); if (cut > 0 && x > lo - 0.1 && x < hi + 0.1) continue; for (let j = 0; j < wall + 4; j++) for (let q = 0; q < 3; q++) n[(i * nb + j) * 3 + q] = n[(i * nb + wall + 4) * 3 + q]; }
       }
     }
-    return { set, at, top, point: (k) => { const x = mix(ends[0], ends[1], clamp(k)), y = at(x); return F.from(x, y, top(x, y)); } };
+    return { sheets: sheets.map((x) => x.m), threads, set, at, top, point: (k) => { const x = mix(ends[0], ends[1], clamp(k)), y = at(x); return F.from(x, y, top(x, y)); } };
   }
   // A smooth backing deep in the field, so gaps between structures read as tissue.
-  function bed(F, h, size, color, { rough = 0.5, wet = 0.3 } = {}) {
-    const n = 80, pos = [], idx = []; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const x = mix(size[0], size[1], i / (n - 1)), y = mix(size[2], size[3], j / (n - 1)), p = F.from(x, y, h(x, y)); pos.push(p.x, p.y, p.z); if (i < n - 1 && j < n - 1) { const k = i * n + j; idx.push(k, k + n, k + 1, k + 1, k + n, k + n + 1); } }
+  function bed(F, h, size, color, { rough = 0.5, wet = 0.3, n = 80 } = {}) {
+    const pos = [], idx = []; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const x = mix(size[0], size[1], i / (n - 1)), y = mix(size[2], size[3], j / (n - 1)), p = F.from(x, y, h(x, y)); pos.push(p.x, p.y, p.z); if (i < n - 1 && j < n - 1) { const k = i * n + j; idx.push(k, k + n, k + 1, k + 1, k + n, k + n + 1); } }
     const g = new T.BufferGeometry(); g.setAttribute("position", new T.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
     const m = new T.Mesh(g, mat({ color, roughness: rough, clearcoat: wet, clearcoatRoughness: 0.4 })); m.receiveShadow = true; group.add(m); return m;
   }
+  // Lobules of fat: 0 in the clefts, 1 on the top of a lobule about r wide.
+  function lobules(x, y, r = 0.4) { const u = x / r, w = y / r, i = Math.floor(u), j = Math.floor(w); let d = 9, e = 9; for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) { const q = Math.hypot(i + a + hash(i + a, j + b) - u, j + b + hash(j + b + 7, i + a + 3) - w); if (q < d) { e = d; d = q; } else if (q < e) e = q; } return ease((e - d) * 1.6); }
   // ---- cutting: parts of a mesh are left out inside balls, or beyond a plane ----
   function cuttable(mesh) {
-    const own = mesh.material, m = mesh.material = own.clone(), n = 10; /* its own material: others may share the old one */ m.onBeforeCompile = own.onBeforeCompile; const k0 = own.customProgramCacheKey(); m.customProgramCacheKey = () => k0; const u = { uBall: { value: Array.from({ length: n }, () => new T.Vector4(0, 0, 0, 0)) }, uPl: { value: new T.Vector4(0, 0, 0, 0) } };
+    const own = mesh.material, m = mesh.material = own.clone(), n = 16; /* its own material: others may share the old one */ m.onBeforeCompile = own.onBeforeCompile; const k0 = own.customProgramCacheKey(); m.customProgramCacheKey = () => k0; const u = { uBall: { value: Array.from({ length: n }, () => new T.Vector4(0, 0, 0, 0)) }, uPl: { value: new T.Vector4(0, 0, 0, 0) } };
     const prev = m.onBeforeCompile, key = m.customProgramCacheKey();
     m.customProgramCacheKey = () => key + "-kit-cut";
     m.onBeforeCompile = (s, r) => {
@@ -203,5 +205,5 @@ window.FILM_KIT = () => {
   }
   function setup(hidden = []) { v.landmarks.group.visible = false; v.setLayers(Object.keys(v.layerVisible)); v.setFocus([]); v.setDanger([]); v.hidden.clear(); hidden.forEach((id) => v.hidden.add(id)); v.refresh(); v.scene.updateMatrixWorld(true); }
   const anchor = (id) => v.structures.get(id).anchor.toArray();
-  return { T, v, V, clamp, mix, ease, ramp, during, hash, group, mat, meshes, frame, heights, skin, bed, cuttable, copy, deform, pull, turn, rigid, where, tube, strand, scalpel, jaws, retractor, sucker, hold, clips, light, setup, anchor, steel, dark, gold, top };
+  return { T, v, V, clamp, mix, ease, ramp, during, hash, group, mat, meshes, frame, heights, skin, bed, lobules, cuttable, copy, deform, pull, turn, rigid, where, tube, strand, scalpel, jaws, retractor, sucker, hold, clips, light, setup, anchor, steel, dark, gold, top };
 };

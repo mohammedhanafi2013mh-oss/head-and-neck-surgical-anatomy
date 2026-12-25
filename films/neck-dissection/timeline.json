@@ -1,0 +1,44 @@
+{
+ "region": "lateral_neck", "title": "Neck dissection", "subtitle": "Modified radical, levels I to V, left side", "scene": "scene.js", "kit": true,
+ "segments": [
+  {"id": "title", "gap": 1.3, "say": [[0.55, 4.3, ""]]},
+  {"id": "incise", "title": "Apron incision", "say": [[33.68, 44.86, "A skin crease incision, such as an apron, or a transverse incision with a vertical limb, gives access from the mandible down to the clavicle, and from the midline back to trapezius."], [45.35, 48.42, "Flap corners are kept away from the carotid artery."]]},
+  {"id": "flaps", "title": "Subplatysmal flaps", "gap": 0.7, "say": [[49.96, 61.09, "Flaps are raised just deep to platysma: up to the lower border of the mandible, down to the clavicle, back to the anterior border of trapezius, and forward to the midline."], [61.66, 71.32, "The external jugular vein and the great auricular nerve are left on sternocleidomastoid, and the marginal mandibular nerve is protected in the upper flap."]]},
+  {"id": "one", "title": "Level I", "gap": 0.7, "say": [[72.82, 74.9, "Level one is cleared first."], [75.28, 83.74, "The submental triangle is emptied between the anterior bellies of digastric, and then the submandibular triangle, together with the gland."], [84.26, 94.08, "The marginal mandibular nerve is protected, the facial vessels are ligated, and the lingual and hypoglossal nerves are identified deep to mylohyoid."]]},
+  {"id": "scm", "title": "Unwrap sternocleidomastoid", "gap": 0.7, "say": [[95.61, 107.28, "The fascia along the anterior border of sternocleidomastoid is incised and peeled off the muscle from front to back, as far as its posterior border, staying attached to the specimen."], [107.83, 113.2, "The muscle is then retracted, exposing the carotid sheath and levels two to four."]]},
+  {"id": "acc", "title": "Accessory nerve and level II", "gap": 0.7, "say": [[114.7, 124.62, "The posterior belly of digastric is retracted upwards, and the accessory nerve is found crossing the internal jugular vein, then followed to sternocleidomastoid."], [125.13, 131.0, "Level two B is dissected from under the nerve and passed beneath it to join level two A."], [131.55, 136.27, "The hypoglossal nerve, crossing the carotid arteries, marks the upper limit."]]},
+  {"id": "post", "title": "Posterior triangle, level V", "gap": 0.7, "say": [[137.76, 148.18, "In the posterior triangle, the accessory nerve is found about one centimetre above Erb's point, at the posterior border of sternocleidomastoid, and followed down to trapezius."], [148.64, 158.83, "Level five is cleared from the anterior border of trapezius forwards, staying on the prevertebral fascia over splenius, levator scapulae and the scalenes."], [159.3, 164.45, "Cervical plexus branches are divided superficial and lateral to the phrenic nerve."]]},
+  {"id": "sweep", "title": "Phrenic nerve and brachial plexus", "gap": 0.7, "say": [[165.96, 169.49, "The specimen is swept forwards over scalenus anterior."], [170.01, 179.85, "The phrenic nerve runs down the front of the muscle, and the brachial plexus emerges behind it, both deep to the prevertebral fascia, which is left intact."], [180.3, 184.39, "The transverse cervical vessels are left on the fascia where possible."]]},
+  {"id": "low", "title": "Level IV and the thoracic duct", "gap": 0.7, "say": [[185.91, 190.8, "The lower part of the specimen is divided above the clavicle between clamps and tied."], [191.3, 198.96, "On the left, the thoracic duct arches into the junction of the internal jugular and subclavian veins at this level."], [199.47, 205.35, "It is ligated rather than cauterised, and a Valsalva manoeuvre is used to check for a chyle leak."]]},
+  {"id": "up", "title": "Off the internal jugular vein", "gap": 0.7, "say": [[206.85, 215.03, "Working upwards, the specimen is peeled off the internal jugular vein, ligating its tributaries, including the common facial vein."], [215.58, 220.89, "The vagus nerve, the common carotid artery and the hypoglossal nerve are kept in view."]]},
+  {"id": "close", "title": "Deliver and close", "gap": 1.2, "say": [[221.39, 230.18, "The specimen is delivered in continuity, haemostasis and chyle are checked, suction drains are placed, and the wound is closed in layers."]]},
+  {"id": "risk", "title": "Structures at risk", "gap": 1.5, "say": [[231.67, 245.58, ""], [246.15, 248.41, "For education only."]]}
+ ],
+ "camera": [
+  ["title", 0, 1.0, 1.48, 31, [-0.6, 1.5, 1.5]], ["title", 1, 1.1, 1.5, 27, [0, 1.2, 1.4]],
+  ["incise", 1, 1.15, 1.54, 23.5, [0.4, 0.6, 1.2]], ["flaps", 0.9, 1.18, 1.54, 21, [0.4, 0.8, 1.2]],
+  ["one", 0.3, 0.95, 1.7, 15, [-0.4, 2.2, 3.6]], ["one", 1, 1.0, 1.7, 15, [-0.4, 2.4, 3.2]],
+  ["scm", 0.3, 1.2, 1.55, 19, [0.6, 0.7, 0.9]], ["scm", 1, 1.15, 1.56, 17.5, [0.4, 0.6, 1.2]],
+  ["acc", 0.25, 1.2, 1.55, 12.5, [0.2, 4.6, 1.0]], ["acc", 1, 1.15, 1.58, 12.5, [0.2, 4.4, 1.2]],
+  ["post", 0.2, 1.45, 1.55, 16, [1.0, 0.6, -1.4]], ["post", 1, 1.45, 1.55, 16.5, [1.0, -0.2, -1.4]],
+  ["sweep", 0.3, 1.25, 1.56, 14, [0.6, -1.4, 0.4]], ["sweep", 1, 1.25, 1.55, 13, [0.6, -1.6, 0.4]],
+  ["low", 0.3, 1.1, 1.5, 11, [0.2, -3.6, 1.8]], ["low", 1, 1.15, 1.46, 9.5, [0.2, -4.2, 1.9]],
+  ["up", 0.3, 1.15, 1.55, 15, [0.2, 0.2, 1.4]], ["up", 1, 1.12, 1.56, 14.5, [0.2, 1.4, 1.4]],
+  ["close", 0.35, 1.15, 1.55, 19, [0.4, 0.4, 1.2]], ["close", 1, 1.1, 1.53, 24, [0.4, 0.5, 1.2]],
+  ["risk", 0.1, 1.2, 1.55, 18.5, [0.4, 0.6, 0.9]], ["risk", 1, 1.12, 1.55, 17.5, [0.4, 0.6, 1.0]]
+ ],
+ "labels": [
+  ["incise", 4, 12, "f_inc", "Apron incision"],
+  ["flaps", 12, 21, "f_ejv", "External jugular vein"], ["flaps", 13.6, 21, "f_gan", "Great auricular nerve"], ["flaps", 17.6, 21, "f_mmn", "Marginal mandibular nerve", 1],
+  ["one", 1, 10.6, "f_l1", "Level I fat and nodes"], ["one", 11.6, 20.6, "f_mmn", "Marginal mandibular nerve", 1], ["one", 17.4, 20.6, "f_hypo1", "Hypoglossal nerve", 1],
+  ["scm", 1, 11.4, "f_scm", "Sternocleidomastoid"], ["scm", 15.2, 17.6, "f_nodes", "Levels II to IV"],
+  ["acc", 1.2, 5, "f_dig", "Posterior belly of digastric"], ["acc", 4.4, 20.8, "f_acc1", "Accessory nerve", 1], ["acc", 9.8, 12, "f_iib", "Level IIb"], ["acc", 17, 20.8, "f_hypo", "Hypoglossal nerve", 1],
+  ["post", 2, 10.6, "f_acc2", "Accessory nerve", 1], ["post", 4.6, 10.6, "f_erb", "Erb's point"], ["post", 11.4, 14, "f_v", "Level V"], ["post", 18.6, 21, "f_lev", "Levator scapulae"],
+  ["sweep", 4.4, 13.8, "f_phr", "Phrenic nerve", 1], ["sweep", 5.8, 13.8, "f_sa", "Scalenus anterior"], ["sweep", 7.4, 13.8, "f_bp", "Brachial plexus", 1], ["sweep", 14.2, 18.4, "f_tca", "Transverse cervical artery"],
+  ["low", 5.8, 18.8, "f_duct", "Thoracic duct", 1], ["low", 7.4, 12.8, "f_ijv2", "Internal jugular vein"],
+  ["up", 1, 8, "f_ijv2", "Internal jugular vein"], ["up", 9.4, 14, "f_vag", "Vagus nerve", 1], ["up", 10.6, 14, "f_cca", "Common carotid artery", 1], ["up", 12, 14, "f_hypo", "Hypoglossal nerve", 1],
+  ["close", 3.8, 5.6, "f_drain", "Suction drains"],
+  ["risk", 2.2, 16.4, "f_acc3", "Accessory nerve", 1], ["risk", 3.6, 16.4, "f_hypo", "Hypoglossal nerve", 1], ["risk", 4.4, 16.4, "f_vag", "Vagus nerve", 1], ["risk", 5.8, 16.4, "f_mmn", "Marginal mandibular nerve", 1], ["risk", 7.6, 16.4, "f_phr2", "Phrenic nerve", 1], ["risk", 8.8, 16.4, "f_bp", "Brachial plexus", 1], ["risk", 10.2, 16.4, "f_sym", "Sympathetic trunk", 1], ["risk", 12.4, 16.4, "f_duct", "Thoracic duct", 1]
+ ],
+ "glow": [["ejv", "flaps", 11.8, 15], ["gan", "flaps", 13.4, 17], ["mmn", "flaps", 17.4, 21.6], ["mmn", "one", 11.4, 20.8], ["hypoglossal", "one", 17.2, 21], ["digastric", "acc", 1, 4], ["acc", "acc", 3.4, 21], ["hypoglossal", "acc", 16.6, 21.4], ["acc", "post", 0.6, 22], ["phr", "sweep", 4.2, 15], ["brachial_plexus", "sweep", 7.2, 14.4], ["duct", "low", 5.6, 19], ["ijv", "up", 0.8, 4], ["vagus", "up", 9.0, 14.4], ["hypoglossal", "up", 11.8, 14.4], ["acc", "risk", 2, 18], ["hypoglossal", "risk", 3.4, 18], ["vagus", "risk", 4.2, 18], ["mmn", "risk", 5.6, 18], ["phr", "risk", 7.4, 18], ["brachial_plexus", "risk", 8.6, 18], ["sympathetic", "risk", 10, 18], ["duct", "risk", 12.2, 18]]
+}
