@@ -8,8 +8,8 @@ window.FESS_SCOPE = (size = 900) => {
   const FRAG = `#version 300 es
 precision highp float; precision highp int; out vec4 o;
 uniform vec2 uRes; uniform vec3 uPos, uF, uR, uU; uniform float uFov, uT, uBlood, uLight;
-uniform float uMed, uCut, uUnc, uMax, uAnt, uPost, uSph, uFro, uClean; // how far each step has gone, 0 to 1
-uniform float uG[12]; // what is being named
+uniform float uMed, uCut, uUnc, uMax, uAnt, uPost, uSph, uFro, uClean, uSup; // how far each step has gone, 0 to 1
+uniform float uG[13]; // what is being named
 uniform int uTool; uniform vec3 uTip, uTail; uniform float uOpen, uHeld;
 float hash(vec3 p) { uvec3 q = uvec3(ivec3(p) + 4096) * uvec3(1597334673u, 3812015801u, 2798796415u); uint n = (q.x ^ q.y ^ q.z) * 1597334673u; n ^= n >> 15; n *= 2246822519u; n ^= n >> 13; return float(n) / 4294967295.; }
 float noise(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f);
@@ -26,7 +26,7 @@ float roofY(float z) { return z > -2.3 ? 1.97 + .3 * S(-.7, .9, z) - .07 * S(-.8
 const float LAM = -.32; // the lamina papyracea
 float gCut; // distance to the nearest freshly cut surface
 int gM;     // what was met
-const int MUC = 0, UNC = 1, BUL = 2, BAS = 3, LAMI = 4, ROOF = 5, AEA = 6, OPT = 7, ICA = 8, MT = 9, IT = 10, SEP = 11, STEEL = 12, SPH = 13, NLD = 14, HELD = 15, MAXS = 16;
+const int MUC = 0, UNC = 1, BUL = 2, BAS = 3, LAMI = 4, ROOF = 5, AEA = 6, OPT = 7, ICA = 8, MT = 9, IT = 10, SEP = 11, STEEL = 12, SPH = 13, NLD = 14, HELD = 15, MAXS = 16, SUP = 17;
 void add(inout float d, float x, float k, int m) { if (x < d) gM = m; d = k > 0. ? smin(d, x, k) : min(d, x); }
 // the optic nerve lies in the bone where the side wall curves into the roof: only a low ridge shows
 float optic(vec3 p) { return smin(cap(p, vec3(-.2, 1.84, -2.4), vec3(-.03, 2.09, -3.2), .16), cap(p, vec3(-.03, 2.09, -3.2), vec3(.2, 2.13, -4.), .16), .05); }
@@ -104,7 +104,11 @@ float map(vec3 p) {
   float zf = 1.02 + .3 * (p.y - .32), sheet = max(max(abs(p.x - xs) - .065, ye - p.y), max(max(p.z - zf, -1.98 - p.z), p.z < -1.4 ? p.y - .78 : -1.));
   float q = p.z - clamp(p.z, -1.88, .86), bulb = length(vec3((p.x - xs + .035) * 1.05, (p.y - ye - .08) * .8, q)) - .15 - .06 * S(-.3, .8, p.z) - .025 * noise(p * 3.);
   x = smin(sheet, bulb, .16) ; add(d, x, .05, MT);
-  if (p.z < -.9) { float st = max(max(abs(p.x - .69 + .03 * sin(p.y * 5.)) - .05, .98 + .85 * S(.55, 1., uPost) - p.y), max(p.z + 1.42, -2.2 - p.z)); add(d, st - .02, .05, MT); }
+  if (p.z < -.9) { // the superior turbinate: it hides the sphenoid ostium until its lower part is trimmed
+    float sx = .68 - .03 * sin(p.y * 5.), le = .98 - .1 * S(-1.4, -2.1, p.z), st = max(max(abs(p.x - sx) - .045, le + .07 - p.y), max(p.z + 1.42 + .25 * max(0., 1.25 - p.y), -2.12 - p.z)) - .02;
+    st = smin(st, length(vec3(p.x - sx + .03, (p.y - le - .06) * .85, p.z - clamp(p.z, -2.0, -1.62))) - .1, .15);
+    if (uSup > .001) { float cy = mix(.7, 1.74, uSup) + .35 * (1. - uSup) * (p.z + 1.5) + .03 * sin(p.z * 23.) + .02 * sin(p.z * 9. + p.x * 11.); st = smax(st, cy - p.y, .02); if (st < .04) gCut = min(gCut, abs(cy - p.y)); }
+    add(d, st, .05, SUP); }
   // the basal lamella is the turbinate's own attachment: one curved sheet that leaves it, crosses to the
   // lamina papyracea and the skull base, and sweeps back below into its horizontal part
   if (p.z < -.6) {
@@ -137,7 +141,7 @@ void main() {
     vec3 L = normalize(uPos + uU * .1 - p), V = -rd; float dist = length(uPos - p), fall = uLight * 1.12 / (.3 + dist * dist * .34);
     float f1 = fbm(p * 5.), f2 = noise(p * 26.), f3 = noise(p * 60.);
     vec3 pink = mix(vec3(.72, .27, .235), vec3(.88, .49, .43), f1), base = pink;
-    if (m == SEP) base = mix(pink, vec3(.9, .55, .47), .5); else if (m == MT || m == BAS) base = mix(pink, vec3(.93, .56, .49), .45); else if (m == IT) base = mix(pink, vec3(.74, .24, .22), .35);
+    if (m == SEP) base = mix(pink, vec3(.9, .55, .47), .5); else if (m == MT || m == BAS || m == SUP) base = mix(pink, vec3(.93, .56, .49), .45); else if (m == IT) base = mix(pink, vec3(.74, .24, .22), .35);
     if (p.x < .1 && p.z < .5 && p.z > -2.25 && m != UNC && m != IT && m != AEA && m != STEEL && m != HELD) base = mix(base, mix(vec3(.9, .62, .34), vec3(.86, .47, .36), .3 + .4 * f1), S(-.05, .35, p.y) * S(-.2, -.3, p.x) * (.35 + .4 * max(uAnt, uPost))); if (m == ROOF) base = mix(vec3(.93, .8, .68), vec3(.86, .5, .44), .25 + .4 * f1);
     if (m == AEA) base = vec3(.78, .1, .08); float on = m == OPT ? S(.1, .0, optic(p)) : 1.; if (m == OPT) base = mix(mix(pink, vec3(.9, .66, .56), .5), vec3(.94, .74, .62), on * .75); if (m == ICA) base = vec3(.85, .42, .37); if (m == SPH) base = mix(pink, vec3(.9, .66, .56), .5); if (m == MAXS) base = mix(pink, vec3(.93, .7, .5), .5);
     float w0 = noise(p * 2.3 + 4.), vein = S(.016, .0, abs(noise(p * vec3(4.4, 3.2, 2.6) + 1.3 * vec3(noise(p * 5.), noise(p * 5. + 8.), noise(p * 5. + 3.))) - .5)) * S(.5, .66, w0); if (m != STEEL && m != AEA) base = mix(base, vec3(.55, .07, .08), .42 * clamp(vein, 0., 1.));
@@ -151,7 +155,7 @@ void main() {
     float sp = pow(max(dot(n2, H), 0.), 110.) * 1.5 + pow(max(dot(n, H), 0.), 14.) * .06, fr = pow(1. - max(dot(n, V), 0.), 4.);
     if (m == STEEL) { vec3 rf = reflect(rd, n); col = (vec3(.17, .185, .2) * (.25 + .75 * nl) + vec3(.8) * pow(max(dot(n, H), 0.), 30.) + vec3(.3, .12, .1) * (.5 + .5 * rf.y) * .6 + vec3(.35) * S(.55, .95, sin(rf.x * 5. + rf.y * 3.)) * .35) * min(fall, 1.1); }
     else col = base * mix(vec3(nl), vec3(wrap, wrap * .72, wrap * .68), .45) * fall * mix(vec3(ao), vec3(1.), vec3(.22, .05, .04)) + vec3(1., .95, .9) * sp * wet * min(fall, 1.6) * ao + base * fr * .1 * fall;
-    int id = m == UNC ? 1 : m == BUL ? 2 : m == BAS ? 3 : m == LAMI ? 4 : m == ROOF ? 5 : m == AEA ? 6 : m == OPT ? 7 : m == ICA ? 8 : m == MT ? 9 : m == IT ? 10 : m == SEP ? 11 : m == NLD ? 0 : -1;
+    int id = m == UNC ? 1 : m == BUL ? 2 : m == BAS ? 3 : m == LAMI ? 4 : m == ROOF ? 5 : m == AEA ? 6 : m == OPT ? 7 : m == ICA ? 8 : m == MT ? 9 : m == IT ? 10 : m == SEP ? 11 : m == SUP ? 12 : m == NLD ? 0 : -1;
     if (m == NLD || m == MUC) { float q = (p.z - .84 - p.y * .12) / .15; col += uG[0] * vec3(1., .42, .08) * (.13 + .1 * nl) * exp(-q * q) * S(.1, -.1, p.x) * S(-1.2, -.8, p.y) * S(1.2, .8, p.y); }
     if (id > 0) { float gl = uG[id] * on; if (id == 6 || id == 7 || id == 8 || id == 4 || id == 5 || id == 0) col += gl * vec3(1., .42, .08) * (.1 + .17 * fr + .12 * nl) * (1. + .25 * sin(uT * 4.)); else col *= 1. + gl * vec3(.4, .38, .32) * (1. + .3 * sin(uT * 4.)); }
   }
@@ -168,8 +172,8 @@ void main() {
     const F = nrm(sub(s.look, s.pos)), R = nrm(cross(F, s.up || [0, 1, 0])), Up = cross(R, F), fov = (s.fov || 85) * Math.PI / 180; cam = { pos: s.pos, F, R, Up, fov };
     gl.viewport(0, 0, size, size); gl.uniform2f(u("uRes"), size, size); gl.uniform3f(u("uPos"), ...s.pos); gl.uniform3f(u("uF"), ...F); gl.uniform3f(u("uR"), ...R); gl.uniform3f(u("uU"), ...Up);
     gl.uniform1f(u("uFov"), fov); gl.uniform1f(u("uT"), s.t || 0); gl.uniform1f(u("uBlood"), s.blood || 0); gl.uniform1f(u("uLight"), s.light || 1);
-    for (const k of ["Med", "Cut", "Unc", "Max", "Ant", "Post", "Sph", "Fro", "Clean"]) gl.uniform1f(u("u" + k), s.steps?.[k] || 0);
-    const g = new Float32Array(12); for (const k in s.glow || {}) g[k] = s.glow[k]; gl.uniform1fv(u("uG[0]"), g);
+    for (const k of ["Med", "Cut", "Unc", "Max", "Ant", "Post", "Sph", "Fro", "Clean", "Sup"]) gl.uniform1f(u("u" + k), s.steps?.[k] || 0);
+    const g = new Float32Array(13); for (const k in s.glow || {}) g[k] = s.glow[k]; gl.uniform1fv(u("uG[0]"), g);
     const from = s.from || [-0.3, -0.42], tail = s.pos.map((x, i) => x + R[i] * from[0] * 1.5 + Up[i] * from[1] * 1.5 + F[i] * 0.1); // the shaft passes beside the scope
     gl.uniform1i(u("uTool"), s.tool || 0); gl.uniform3f(u("uTip"), ...(s.tip || [0, 0, 0])); gl.uniform3f(u("uTail"), ...tail); gl.uniform1f(u("uOpen"), s.open || 0); gl.uniform1f(u("uHeld"), s.held || 0);
     gl.drawArrays(gl.TRIANGLES, 0, 3); gl.finish(); return c;
