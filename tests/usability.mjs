@@ -346,6 +346,8 @@ await check("3D model", "Lifelike look: switches both ways, keeps the view, and 
   const after = await look();
   expect(!after.on && !after.dark && !after.fibres && !after.extras && !after.chip && after.nerve === before.nerve, JSON.stringify(after));
   // A device that never finished opening the look gets textbook next time.
+  // (Wait for the view first: leaving while it is still being prepared clears the mark, as it should.)
+  await p.waitForFunction(() => !window.ANATOMY.viewer.preparing && document.querySelector("#viewer-loading").hidden, null, { timeout: 30000 });
   await p.evaluate(() => { localStorage.setItem("look", "lifelike"); localStorage.setItem("look-opening", "1"); });
   await p.reload(NAV);
   await ready(p);
