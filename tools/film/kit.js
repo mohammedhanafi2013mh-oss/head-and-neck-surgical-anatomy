@@ -27,13 +27,18 @@ window.FILM_KIT = () => {
   }
   // Height of the first surface met from outside, over the field, smoothed.
   function heights(F, list, { size = 9, step = 0.25, blur = 10, grow = 0, floor = null } = {}) {
-    const N = Math.round(2 * size / step) + 1, g = new Float32Array(N * N), known = new Uint8Array(N * N), rc = new T.Raycaster(), dir = F.out.clone().negate();
-    const seen = list.map((m) => [m, m.material.side]); list.forEach((m) => { m.material.side = T.DoubleSide; m.updateWorldMatrix(true, false); });
-    for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
-      rc.set(F.from(i * step - size, j * step - size, 30), dir);
-      const h = rc.intersectObjects(list, false)[0]; if (h) { g[i * N + j] = 30 - h.distance; known[i * N + j] = 1; }
+    const N = Math.round(2 * size / step) + 1, g = new Float32Array(N * N).fill(-1e9), known = new Uint8Array(N * N), q = new T.Vector3();
+    for (const m of list) { // each triangle drawn on to the grid, keeping the highest
+      m.updateWorldMatrix(true, false); const p = m.geometry.attributes.position, ix = m.geometry.index, n = p.count, a = new Float32Array(n * 3);
+      for (let i = 0; i < n; i++) { const r = F.to(q.fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld)); a[i * 3] = (r[0] + size) / step; a[i * 3 + 1] = (r[1] + size) / step; a[i * 3 + 2] = r[2]; }
+      for (let t = 0, e = ix ? ix.count : n; t < e; t += 3) {
+        const [A, B, C] = [0, 1, 2].map((k) => (ix ? ix.getX(t + k) : t + k) * 3), x0 = a[A], y0 = a[A + 1], x1 = a[B] - x0, y1 = a[B + 1] - y0, x2 = a[C] - x0, y2 = a[C + 1] - y0, d = x1 * y2 - x2 * y1; if (Math.abs(d) < 1e-12) continue;
+        for (let i = Math.max(0, Math.ceil(x0 + Math.min(0, x1, x2))), i1 = Math.min(N - 1, Math.floor(x0 + Math.max(0, x1, x2))); i <= i1; i++) for (let j = Math.max(0, Math.ceil(y0 + Math.min(0, y1, y2))), j1 = Math.min(N - 1, Math.floor(y0 + Math.max(0, y1, y2))); j <= j1; j++) {
+          const u = ((i - x0) * y2 - (j - y0) * x2) / d, w = ((j - y0) * x1 - (i - x0) * y1) / d; if (u < -1e-6 || w < -1e-6 || u + w > 1.000001) continue;
+          const h = a[A + 2] + u * (a[B + 2] - a[A + 2]) + w * (a[C + 2] - a[A + 2]), k = i * N + j; known[k] = 1; if (h > g[k]) g[k] = h;
+        }
+      }
     }
-    seen.forEach(([m, s]) => { m.material.side = s; });
     if (floor !== null) g.forEach((x, k) => { if (!known[k] || x < floor) { g[k] = floor; known[k] = 1; } });
     let sum = 0, n = 0; g.forEach((x, k) => { if (known[k]) { sum += x; n++; } }); g.forEach((x, k) => { if (!known[k]) g[k] = sum / n; });
     for (let q = 0; q < grow; q++) { const o = g.slice(); for (let i = 1; i < N - 1; i++) for (let j = 1; j < N - 1; j++) { const k = i * N + j; g[k] = Math.max(o[k], o[k - 1], o[k + 1], o[k - N], o[k + N]); } }
@@ -160,7 +165,7 @@ window.FILM_KIT = () => {
   // Two jaws that open (0 to 1): "scissors", "clamp" (artery forceps) or "forceps" (tissue forceps).
   function jaws(kind, k = 1) {
     const g = new T.Group(), J = [-1, 1].map((s) => {
-      const a = new T.Group(), len = kind === "scissors" ? 2.0 : 1.7, pts = kind === "forceps" ? [[0, 0, 0], [s * 0.1, 1.2, 0], [s * 0.26, 4, 0], [s * 0.1, 9, 0]] : [[0, 0, 0], [s * 0.05, len * 0.6, 0], [s * 0.04, len, 0], [-s * 0.12, len + 1.5, 0], [-s * 0.42, 9, 0]];
+      const a = new T.Group(), len = kind === "scissors" ? 2.0 : 1.7, pts = kind === "forceps" ? [[0, 0, 0], [s * 0.1, 1.2, 0], [s * 0.26, 4, 0], [s * 0.1, 9, 0]] : [[0, 0, 0], [s * 0.05, len * 0.6, 0], [s * 0.04, len, 0], [-s * 0.12, len + 1.5, 0], [-s * 0.42, 9, 0], [-s * 0.62, 14, 0]];
       const c = new T.CatmullRomCurve3(pts.map(V)), t = new T.Mesh(new T.TubeGeometry(c, 60, 0.085, 10), steel), p = t.geometry.attributes.position; // slimmer towards the tip
       for (let i = 0; i <= 60; i++) { const w = c.getPointAt(i / 60), f = clamp(0.35 + w.y * 0.45, 0.35, 1); for (let j = 0; j <= 10; j++) { const q = i * 11 + j; p.setXYZ(q, w.x + (p.getX(q) - w.x) * f, w.y + (p.getY(q) - w.y) * f, w.z + (p.getZ(q) - w.z) * f * (kind === "scissors" && w.y < len ? 0.5 : 1)); } }
       t.geometry.computeVertexNormals(); const piv = kind === "forceps" ? 9 : len; t.position.y = -piv; a.position.y = piv; a.add(t); g.add(a); return [a, s];
