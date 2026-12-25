@@ -339,6 +339,12 @@ await check("3D model", "Lifelike look: switches both ways, keeps the view, and 
   await p.waitForTimeout(400);
   const after = await look();
   expect(!after.on && !after.dark && !after.fibres && !after.extras && !after.chip && after.nerve === before.nerve, JSON.stringify(after));
+  // A device that never finished opening the look gets textbook next time.
+  await p.evaluate(() => { localStorage.setItem("look", "lifelike"); localStorage.setItem("look-opening", "1"); });
+  await p.reload(NAV);
+  await ready(p);
+  expect(!(await look()).on, "still lifelike after it failed to open");
+  expect(await p.evaluate(() => !localStorage.getItem("look-opening")), "the failed-opening mark was left behind");
   await p.evaluate(() => { location.hash = "#thyroid"; });
   await p.waitForFunction(() => window.ANATOMY.viewer.structures.has("thyroid") || window.ANATOMY.viewer.structures.has("thyroid_gland"), null, { timeout: 60000 }).catch(() => {});
   await ready(p);

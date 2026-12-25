@@ -162,7 +162,7 @@
         this.scene.add(this.body);
       }
       this.syncControls();
-      this.update();
+      if (this.active) this.update(); // otherwise drawn when the tab is opened
     }
 
     setActive(on) {

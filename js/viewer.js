@@ -249,15 +249,23 @@
     g.deleteAttribute("normal");
     g.computeVertexNormals();
     const rand = (x, y, z, k) => { const t = Math.sin(x * 127.1 + y * 311.7 + z * 74.7 + k * 19.3) * 43758.5453; return t - Math.floor(t); };
+    // Each cell's centre is worked out once: neighbouring vertices share cells.
+    const centres = new Map();
+    const centre = (X, Y, Z) => {
+      const key = ((X + 512) * 1024 + Y + 512) * 1024 + Z + 512;
+      let c = centres.get(key);
+      if (!c) centres.set(key, c = [X + rand(X, Y, Z, 0) * 0.85, Y + rand(X, Y, Z, 1) * 0.85, Z + rand(X, Y, Z, 2) * 0.85]);
+      return c;
+    };
     const height = (x, y, z) => { // rounded cells: 1 at a centre, 0 at the border
       const i = Math.floor(x), j = Math.floor(y), k = Math.floor(z);
-      let a = 9, b = 9;
+      let a = 81, b = 81; // squared distances to the nearest two centres
       for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) for (let dz = -1; dz <= 1; dz++) {
-        const X = i + dx, Y = j + dy, Z = k + dz;
-        const e = Math.hypot(X + rand(X, Y, Z, 0) * 0.85 - x, Y + rand(X, Y, Z, 1) * 0.85 - y, Z + rand(X, Y, Z, 2) * 0.85 - z);
+        const c = centre(i + dx, j + dy, k + dz);
+        const ex = c[0] - x, ey = c[1] - y, ez = c[2] - z, e = ex * ex + ey * ey + ez * ez;
         if (e < a) { b = a; a = e; } else if (e < b) b = e;
       }
-      const t = Math.min(1, (b - a) / 0.55);
+      const t = Math.min(1, (Math.sqrt(b) - Math.sqrt(a)) / 0.55);
       return Math.sqrt(t * (2 - t));
     };
     const p = g.attributes.position, nrm = g.attributes.normal, lump = new Float32Array(p.count);
@@ -706,6 +714,11 @@
           requestAnimationFrame(loop);
           return;
         }
+        if (this.preparing) {
+          this.prepare();
+          requestAnimationFrame(loop);
+          return;
+        }
         const { radius, theta, phi } = this.spherical;
         const view = [radius, theta, phi, this.target.x, this.target.y, this.target.z].join();
         if (this.dirty || view !== lastView) {
@@ -796,7 +809,30 @@
       cam.updateProjectionMatrix();
       this.home = model.camera;
       this.resetView();
+      this.fadedReady = false;
       this.refresh();
+      this.preparing = "new";
+      this.onPreparing && this.onPreparing(true);
+    }
+
+    // Before drawing a new model, or structures that have just been faded: ask the
+    // graphics driver for all the shaders at once and wait without blocking.
+    // Drawing straight away would compile them one by one and freeze the page,
+    // for half a minute on a slow phone.
+    prepare() {
+      if (this.preparing !== "compiling") {
+        this.preparing = "compiling";
+        this.render(true);
+        this.renderer.compile(this.scene, this.camera);
+      }
+      if (!this.shadersReady()) return;
+      this.preparing = false;
+      this.dirty = true;
+      this.onPreparing && this.onPreparing(false);
+    }
+
+    shadersReady() {
+      return this.renderer.info.programs.every((p) => p.isReady());
     }
 
     // The extra tissue of the lifelike look (region.lifelike): better shapes for
@@ -900,6 +936,10 @@
           if (dimOthers && !highlighted && s.layer !== "bone") opacity = Math.min(opacity, 0.2);
           if (dimOthers && !highlighted && s.layer === "bone") opacity = Math.min(opacity, 0.4);
           m.opacity = opacity;
+          if (opacity < 1 && !m.transparent && !this.fadedReady) { // the first fade needs its own shaders
+            this.fadedReady = true;
+            this.preparing = this.preparing || "faded";
+          }
           m.transparent = opacity < 1;
           m.depthWrite = opacity >= 1;
           o.castShadow = opacity >= 1; // translucent and dimmed structures cast no shadow
