@@ -176,7 +176,6 @@
       loading.textContent = `${err.message}. Check that the data folder sits next to index.html.`;
       return;
     }
-    loading.hidden = true;
     state.region = regions[entry.id];
     state.regionId = entry.id;
     try { localStorage.setItem("lastRegion", entry.id); } catch (e) {}
@@ -374,9 +373,21 @@
   const lookBtn = $("#look-btn");
   const syncLook = () => lookBtn.setAttribute("aria-pressed", String(viewer.lifelike));
   try {
+    // If the lifelike look never finished opening last time (too much for this device), go back to textbook.
+    if (localStorage.getItem("look-opening")) localStorage.setItem("look", "textbook");
+    localStorage.removeItem("look-opening");
     viewer.lifelike = localStorage.getItem("look") === "lifelike" && viewer.renderer.capabilities.isWebGL2;
   } catch (e) {}
   syncLook();
+  viewer.onPreparing = (busy) => {
+    const loading = $("#viewer-loading");
+    loading.textContent = "Preparing the 3D view…";
+    loading.hidden = !busy;
+    try {
+      if (busy && viewer.studio) localStorage.setItem("look-opening", "1");
+      else localStorage.removeItem("look-opening");
+    } catch (e) {}
+  };
   lookBtn.addEventListener("click", async () => {
     const id = state.regionId, src = catalog.find((r) => r.id === id).lifelike;
     if (!loaded.has(src)) {
