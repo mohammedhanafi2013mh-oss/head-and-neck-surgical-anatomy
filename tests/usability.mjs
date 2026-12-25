@@ -370,12 +370,26 @@ await check("3D model", "Surgeon's-eye views and the drilled mastoidectomy", asy
   await page.click('[data-view="reset"]');
   const after = await page.evaluate(() => [window.ANATOMY.viewer.hidden.size, window.ANATOMY.viewer.headlight.intensity > 0]);
   expect(inScope[0] > 0 && inScope[1] && after[0] === 0 && !after[1], `${label}: in ${inScope}, after ${after}`);
+  // The mastoid opens on its hollow cells, is whole at the incision, and is drilled in three stages.
+  const bone = () => page.evaluate(() => {
+    const v = window.ANATOMY.viewer, seen = (id) => v.structures.get(id).root.children.filter((o) => o.visible).map((o) => o.userData.only || "all").join();
+    return { count: v.drillCount, cells: seen("air_cells"), antrum: seen("antrum") };
+  });
+  const opened = await bone();
   await page.click('[data-tab="surgery"]');
-  for (let i = 0; i < 3; i++) await page.click('[data-step="1"]');
-  const drilled = await page.evaluate(() => window.ANATOMY.viewer.drillCount);
+  await page.click('[data-step="1"]');
+  const whole = await bone();
+  for (let i = 0; i < 2; i++) await page.click('[data-step="1"]');
+  const first = await bone(), drilled = first.count;
+  await page.click('[data-step="1"]');
+  const second = await bone();
+  await page.click('[data-step="1"]');
+  const third = await bone();
   await page.click('[data-tab="overview"]');
-  const filled = await page.evaluate(() => window.ANATOMY.viewer.drillCount);
-  expect(drilled > 0 && filled === 0, `drill spheres: step 4 ${drilled}, after ${filled}`);
+  const back = await bone();
+  expect(whole.count === 0 && drilled > 1 && first.cells === "start" && second.cells === "open" && third.cells === "deep" && opened.cells === "open" && !opened.antrum,
+    JSON.stringify({ opened, whole, first, second, third }));
+  expect(JSON.stringify(back) === JSON.stringify(opened), `after the operation: ${JSON.stringify(back)}`);
   await go("thyroid");
   return `${label} hides ${inScope[0]} structures; step 4 drills ${drilled} spheres`;
 });

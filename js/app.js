@@ -164,7 +164,7 @@
     loading.textContent = `Loading ${entry.title}…`;
     loading.hidden = false;
     try {
-      for (const src of viewer.lifelike && entry.lifelike ? [...entry.scripts, entry.lifelike] : entry.scripts) {
+      for (const src of viewer.lifelike && typeof entry.lifelike === "string" ? [...entry.scripts, entry.lifelike] : entry.scripts) {
         if (!loaded.has(src)) {
           await loadScript(src);
           loaded.add(src);
@@ -390,7 +390,7 @@
   };
   lookBtn.addEventListener("click", async () => {
     const id = state.regionId, src = catalog.find((r) => r.id === id).lifelike;
-    if (!loaded.has(src)) {
+    if (typeof src === "string" && !loaded.has(src)) {
       lookBtn.disabled = true;
       try {
         await loadScript(src);
@@ -1204,7 +1204,7 @@
     viewer.setLayers(st.show);
     viewer.setDanger(state.showRisk ? riskIds(p) : []);
     viewer.setFocus(st.focus);
-    viewer.setDrill(st.drill);
+    viewer.setDrill(st.drill || [], st.cavity);
     viewer.select(state.selected, false);
     // Redraw (and re-frame) only when the step's incisions change.
     const inc = stepIncisions(st);
@@ -1221,7 +1221,7 @@
     viewer.showIncisions([]);
     viewer.setDanger([]);
     viewer.setFocus([]);
-    viewer.setDrill([]);
+    viewer.setDrill();
     viewer.setLayers(defaultLayers());
     renderLayerToggles();
   }

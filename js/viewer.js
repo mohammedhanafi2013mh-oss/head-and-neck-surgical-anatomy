@@ -9,6 +9,7 @@
   // matte bone, glossy vessels.
   const TISSUE = {
     bone: { color: 0xd8c9a5, roughness: 0.7, clearcoat: 0.08 },
+    spongy: { color: 0xdccba6, roughness: 0.65, clearcoat: 0.15 }, // cut bone with hollow cells
     muscle: { color: 0xa63c3c, roughness: 0.42, clearcoat: 0.35, clearcoatRoughness: 0.35, sheen: 0.6, sheenColor: 0xff9a8f },
     gland: { color: 0xd8a06a, roughness: 0.55, clearcoat: 0.25, clearcoatRoughness: 0.5, sheen: 0.4, sheenColor: 0xffd6a8 },
     duct: { color: 0xf1e2b0, roughness: 0.35, clearcoat: 0.5 },
@@ -34,6 +35,7 @@
   let lifelike = null;
   const LIFELIKE_TISSUE = {
     bone: { color: 0xcbbb9f, roughness: 0.62, clearcoat: 0.16, clearcoatRoughness: 0.45 },
+    spongy: { color: 0xe2cfa8, roughness: 0.6, clearcoat: 0.3, clearcoatRoughness: 0.4 },
     tooth: { color: 0xe3dac6, roughness: 0.28, clearcoat: 0.7, clearcoatRoughness: 0.15 },
     muscle: { color: 0xa9483d, roughness: 0.5, clearcoat: 0.4, clearcoatRoughness: 0.36, sheen: 0.3, sheenColor: 0xffb0a0 },
     gland: { color: 0xd6ad7c, roughness: 0.52, clearcoat: 0.4, clearcoatRoughness: 0.35, sheen: 0.2, sheenColor: 0xffd6b8 },
@@ -344,6 +346,7 @@
     artery: { wrap: 0.25, color: 0xff2414 },
     vein: { wrap: 0.2, color: 0x6a6cff },
     tooth: { wrap: 0.3, color: 0xffe2c0 },
+    spongy: { wrap: 0.3, color: 0xffb070 },
     bone: { wrap: 0.12, color: 0xffd8a8 }
   };
   // Lifelike surfaces: each sets h (relief), c (colour) and wet (0 dry – 1 moist)
@@ -446,6 +449,18 @@
       c = mix(c, ${rgb(0xe6dcc8)}, smoothstep(0.86, 1.0, open) * smoothstep(0.5, 0.75, mottle) * 0.3); // worn ridges
       c *= 1.0 - pore * 0.3 - pit * 0.24;
       wet = 0.25 + 0.55 * smoothstep(0.4, 0.7, fbm(p * 1.2 + 31.0));` },
+    // Cut mastoid bone: cream where it is open, pink-brown lining deep in the cells.
+    spongy: { strength: 0.008, code: `
+      float f2 = 1.0 - smoothstep(0.004, 0.02, px), open = 1.0;
+      #ifdef USE_COLOR
+        open = vColor.r;
+      #endif
+      float mottle = fbm(p * 2.4 + 7.0), grain = fbm(p * 30.0);
+      h = grain * f2 + fbm(p * 11.0) * 0.6;
+      c *= 0.9 + 0.16 * mottle + 0.1 * (grain - 0.5) * f2;
+      c = mix(c, ${rgb(0xb9877a)}, (1.0 - smoothstep(0.35, 0.95, open)) * 0.75);
+      c = mix(c, ${rgb(0xf0e2c2)}, smoothstep(0.9, 1.0, open) * 0.35);
+      wet = 1.3 - open;` },
     tooth: { strength: 0.002, code: `
       h = fbm(p * 8.0);
       c *= 0.94 + 0.1 * fbm(p * 4.0);
@@ -768,8 +783,10 @@
       const life = this.lifelike && region.lifelike;
       lifelike = life || null;
       this.setStudio(!!life);
+      this.window = model.window || [];
       const built = model.build(THREE, helpers);
       if (life) this.addLifelike(life, built);
+      this.setDrill();
       lifelike = null;
       for (const item of built) {
         const info = meta[item.id];
@@ -844,7 +861,7 @@
         this.extras.push(mesh);
         this.scene.add(mesh);
       };
-      for (const item of helpers.fromMeshes(life.meshes, life.look)) {
+      for (const item of life.meshes ? helpers.fromMeshes(life.meshes, life.look) : []) {
         const same = built.find((b) => b.id === item.id);
         if (!same) {
           item.objects.forEach(add);
@@ -853,7 +870,7 @@
         for (const o of same.objects) { o.geometry.dispose(); o.material.dispose(); }
         Object.assign(same, item);
       }
-      this.extraLayers = [{ id: "tissue", label: "Fat", defaultOn: true }];
+      if (this.extras.length) this.extraLayers = [{ id: "tissue", label: "Fat", defaultOn: true }];
     }
 
     setLayer(id, on) {
@@ -919,6 +936,16 @@
       this.onHiddenChange && this.onHiddenChange(0);
     }
 
+    // Meshes marked userData.only: "cast" is never drawn here (the slices use it), "picked"
+    // only while its structure is selected, and a stage name only at that stage.
+    showParts(s, picked = s.picked) {
+      s.picked = picked;
+      s.root.traverse((o) => {
+        const only = o.userData.only;
+        if (only) o.visible = only === "picked" ? !!picked : only === this.cavity;
+      });
+    }
+
     refresh() {
       this.dirty = true;
       const dimOthers = this.focusIds.size > 0 || this.selectedId;
@@ -926,11 +953,12 @@
         s.root.visible = !!this.layerVisible[s.layer] && !this.hidden.has(id);
         const danger = this.dangerIds.has(id);
         const highlighted = id === this.selectedId || this.focusIds.has(id) || danger;
+        this.showParts(s, id === this.selectedId);
         s.root.traverse((o) => {
           if (!o.isMesh) return;
           const m = o.material;
           if (danger && id !== this.selectedId) m.emissive.setHex(DANGER).multiplyScalar(0.55);
-          else if (highlighted) m.emissive.copy(m.color).multiplyScalar(0.35);
+          else if (highlighted) m.emissive.copy(m.color).multiplyScalar({ start: 0.08, open: 0.08, deep: 0.08, picked: 0.6 }[o.userData.only] ?? 0.35); // a glow would fill hollow bone
           else m.emissive.setHex(o.userData.baseEmissive || 0);
           let opacity = this.opacityOverride.get(id) ?? o.userData.baseOpacity;
           if (dimOthers && !highlighted && s.layer !== "bone") opacity = Math.min(opacity, 0.2);
@@ -1035,7 +1063,11 @@
     }
 
     // Cut away drillable bone inside these spheres ([x, y, z, radius] each); [] fills it back.
-    setDrill(spheres = []) {
+    // cavity: which stage of an opened bone to show (see showParts). Without
+    // arguments, the opening the model starts with.
+    setDrill(spheres = this.window || [], cavity = "open") {
+      this.cavity = cavity;
+      for (const s of this.structures.values()) this.showParts(s);
       if (!drillUniforms) return;
       const list = spheres.slice(0, MAX_DRILL);
       list.forEach((d, i) => drillUniforms.uDrill.value[i].set(d[0], d[1], d[2], d[3]));
@@ -1348,7 +1380,7 @@
       this.pointer.set(((clientX - rect.left) / rect.width) * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1);
       this.raycaster.setFromCamera(this.pointer, this.camera);
       const meshes = [];
-      for (const s of this.structures.values()) if (s.root.visible) s.root.traverse((o) => o.isMesh && meshes.push(o));
+      for (const s of this.structures.values()) if (s.root.visible) s.root.traverse((o) => o.isMesh && o.visible && meshes.push(o));
       // Ignore hits on geometry cut away by the section's clipping planes.
       const hits = this.raycaster.intersectObjects(meshes, false).filter((h) =>
         !(h.object.material.clippingPlanes || []).some((pl) => pl.distanceToPoint(h.point) < 0));

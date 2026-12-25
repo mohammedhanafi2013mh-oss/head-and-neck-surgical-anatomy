@@ -8,6 +8,7 @@ window.ANATOMY = window.ANATOMY || { regions: {} };
 
 window.ANATOMY.regions.temporal_bone = {
   id: "temporal_bone",
+  lifelike: {},
   title: "Temporal bone & ear",
   subtitle: "External, middle and inner ear, the facial nerve through the temporal bone and the mastoid (right ear)",
 
@@ -192,7 +193,7 @@ window.ANATOMY.regions.temporal_bone = {
       id: "air_cells",
       name: "Mastoid air cells",
       layer: "middle",
-      summary: "Air spaces lined with mucosa, opening from the antrum through the mastoid process; pneumatisation varies from extensive to sclerotic. Modelled as a well-pneumatised mastoid: a honeycomb of cells packed between the cortex and the sigmoid sinus, separated by thin bony septa (sculpted for this app; the real pattern differs from person to person).",
+      summary: "Air spaces lined with mucosa, opening from the antrum through the mastoid process; pneumatisation varies from extensive to sclerotic. Modelled as a well-pneumatised mastoid: hollow cells in the bone between the cortex and the sigmoid sinus, separated by thin bony septa and shown with the side of the mastoid cut away (sculpted for this app; the real pattern differs from person to person).",
       relations: ["Cells can extend to the tip, around the sigmoid sinus, along the zygomatic root and into the petrous apex"],
       supply: {},
       surgical: ["Acute mastoiditis: infection breaks down the cell walls (coalescent mastoiditis) and can spread to a subperiosteal abscess behind the ear, to the neck (Bezold's abscess, through the tip), or inside the skull (extradural abscess, sigmoid sinus thrombosis, meningitis, brain abscess).", "A sclerotic, poorly pneumatised mastoid with a low tegmen and forward sigmoid sinus is typical of chronic ear disease and makes the operation harder."],
@@ -577,7 +578,8 @@ window.ANATOMY.regions.temporal_bone = {
       {
         "title": "Drill: saucerise the mastoid",
         "text": "With a large cutting burr and suction-irrigation, drill at MacEwen's triangle along the temporal line (the level of the tegmen) and parallel to the posterior canal wall, keeping the cavity wide and shallow-sided rather than a deep hole.",
-        "drill": [[-1.6, 0.5, -0.9, 0.8], [-1.6, -0.4, -1.2, 0.8], [-1.6, -1.3, -1.4, 0.7]],
+        "cavity": "start",
+        "drill": [[-3.1, 0.1, -1.9, 2.55], [-1.6, 0.5, -0.9, 0.8], [-1.6, -0.4, -1.2, 0.8], [-1.6, -1.3, -1.4, 0.7]],
         "show": [
           "bone",
           "middle",
@@ -591,7 +593,7 @@ window.ANATOMY.regions.temporal_bone = {
       {
         "title": "Tegmen and sigmoid sinus",
         "text": "Thin the bone over the middle fossa dura above and the sigmoid sinus behind; the sinodural angle lies between them. These define the upper and posterior limits.",
-        "drill": [[-1.6, 0.5, -0.9, 0.8], [-1.6, -0.4, -1.2, 0.8], [-1.6, -1.3, -1.4, 0.7], [-1.0, 0.55, -1.2, 0.7], [-1.0, -0.4, -1.6, 0.75]],
+        "drill": [[-3.1, 0.1, -1.9, 2.55], [-1.6, 0.5, -0.9, 0.8], [-1.6, -0.4, -1.2, 0.8], [-1.6, -1.3, -1.4, 0.7], [-1.0, 0.55, -1.2, 0.7], [-1.0, -0.4, -1.6, 0.75]],
         "show": [
           "bone",
           "middle",
@@ -607,7 +609,8 @@ window.ANATOMY.regions.temporal_bone = {
       {
         "title": "Open the antrum",
         "text": "About 1.5 cm deep, beneath MacEwen's triangle, the antrum opens; Körner's septum can masquerade as its medial wall. Pus, granulation tissue or cholesteatoma is removed.",
-        "drill": [[-1.6, 0.5, -0.9, 0.8], [-1.6, -0.4, -1.2, 0.8], [-1.6, -1.3, -1.4, 0.7], [-1.0, 0.55, -1.2, 0.7], [-1.0, -0.4, -1.6, 0.75], [-0.6, 0.65, -0.6, 0.55], [-0.15, 0.72, -0.3, 0.42]],
+        "cavity": "deep",
+        "drill": [[-3.1, 0.1, -1.9, 2.55], [-1.6, 0.5, -0.9, 0.8], [-1.6, -0.4, -1.2, 0.8], [-1.6, -1.3, -1.4, 0.7], [-1.0, 0.55, -1.2, 0.7], [-1.0, -0.4, -1.6, 0.75], [-0.6, 0.65, -0.6, 0.55], [-0.15, 0.72, -0.3, 0.42]],
         "show": [
           "bone",
           "middle",
@@ -623,7 +626,8 @@ window.ANATOMY.regions.temporal_bone = {
       {
         "title": "Lateral canal and incus",
         "text": "On the medial wall of the antrum find the smooth, hard bulge of the lateral semicircular canal, and in front of it, through the aditus, the short process of the incus in the fossa incudis. Do not touch the incus with the burr.",
-        "drill": [[-1.6, 0.5, -0.9, 0.8], [-1.6, -0.4, -1.2, 0.8], [-1.6, -1.3, -1.4, 0.7], [-1.0, 0.55, -1.2, 0.7], [-1.0, -0.4, -1.6, 0.75], [-0.6, 0.65, -0.6, 0.55], [-0.15, 0.72, -0.3, 0.42]],
+        "cavity": "deep",
+        "drill": [[-3.1, 0.1, -1.9, 2.55], [-1.6, 0.5, -0.9, 0.8], [-1.6, -0.4, -1.2, 0.8], [-1.6, -1.3, -1.4, 0.7], [-1.0, 0.55, -1.2, 0.7], [-1.0, -0.4, -1.6, 0.75], [-0.6, 0.65, -0.6, 0.55], [-0.15, 0.72, -0.3, 0.42]],
         "show": [
           "bone",
           "middle",
@@ -641,7 +645,8 @@ window.ANATOMY.regions.temporal_bone = {
       {
         "title": "Find the facial nerve",
         "text": "The second genu lies below the lateral canal and medial to the short process of the incus; the mastoid segment runs down medial to the posterior canal wall to the stylomastoid foramen, at the front of the digastric ridge. Thin the bone with a diamond burr and copious irrigation; open the facial recess between nerve and chorda if access to the middle ear is needed.",
-        "drill": [[-1.6, 0.5, -0.9, 0.8], [-1.6, -0.4, -1.2, 0.8], [-1.6, -1.3, -1.4, 0.7], [-1.0, 0.55, -1.2, 0.7], [-1.0, -0.4, -1.6, 0.75], [-0.6, 0.65, -0.6, 0.55], [-0.15, 0.72, -0.3, 0.42], [-0.6, -1.0, -1.0, 0.65]],
+        "cavity": "deep",
+        "drill": [[-3.1, 0.1, -1.9, 2.55], [-1.6, 0.5, -0.9, 0.8], [-1.6, -0.4, -1.2, 0.8], [-1.6, -1.3, -1.4, 0.7], [-1.0, 0.55, -1.2, 0.7], [-1.0, -0.4, -1.6, 0.75], [-0.6, 0.65, -0.6, 0.55], [-0.15, 0.72, -0.3, 0.42], [-0.6, -1.0, -1.0, 0.65]],
         "show": [
           "bone",
           "middle",
@@ -661,7 +666,8 @@ window.ANATOMY.regions.temporal_bone = {
       {
         "title": "Close and after care",
         "text": "Check the facial nerve before waking, close in layers and apply a mastoid dressing. Test facial movement on recovery, and hearing and balance afterwards.",
-        "drill": [[-1.6, 0.5, -0.9, 0.8], [-1.6, -0.4, -1.2, 0.8], [-1.6, -1.3, -1.4, 0.7], [-1.0, 0.55, -1.2, 0.7], [-1.0, -0.4, -1.6, 0.75], [-0.6, 0.65, -0.6, 0.55], [-0.15, 0.72, -0.3, 0.42], [-0.6, -1.0, -1.0, 0.65]],
+        "cavity": "deep",
+        "drill": [[-3.1, 0.1, -1.9, 2.55], [-1.6, 0.5, -0.9, 0.8], [-1.6, -0.4, -1.2, 0.8], [-1.6, -1.3, -1.4, 0.7], [-1.0, 0.55, -1.2, 0.7], [-1.0, -0.4, -1.6, 0.75], [-0.6, 0.65, -0.6, 0.55], [-0.15, 0.72, -0.3, 0.42], [-0.6, -1.0, -1.0, 0.65]],
         "show": [
           "bone",
           "external",
