@@ -1,0 +1,35 @@
+{
+ "region": "sinonasal", "title": "Functional endoscopic sinus surgery", "subtitle": "Right side, through the endoscope", "scene": ["scope.js", "scene.js"], "kit": true,
+ "segments": [
+  {"id": "title", "gap": 1.3, "say": [[0.55, 3.1, ""]]},
+  {"id": "plan", "title": "Plan from the CT", "gap": 0.7, "say": [[24.79, 41.29, "Plan from the CT with the CLOSE checklist: the cribriform plate and its Keros type, the lamina papyracea, an Onodi cell, the sphenoid sinus with the carotid artery and optic nerve, and the anterior ethmoidal artery."]]},
+  {"id": "nose", "title": "Into the middle meatus", "gap": 0.7, "say": [[59.55, 70.12, "Through a zero degree endoscope in the right nasal cavity: the inferior turbinate lies below on the lateral wall, the middle turbinate above it, and the septum medially."], [70.75, 77.59, "The middle turbinate is gently medialised, to show the uncinate process, and the ethmoid bulla behind it."]]},
+  {"id": "unc", "title": "Uncinectomy", "gap": 0.7, "say": [[79.17, 84.8, "The uncinate process is incised and removed, opening the ethmoid infundibulum."], [85.33, 90.13, "The nasolacrimal duct lies just in front, so the cut stays behind it."]]},
+  {"id": "max", "title": "Maxillary antrostomy", "gap": 0.8, "say": [[91.7, 104.12, "The natural ostium of the maxillary sinus is found, and enlarged backwards and downwards into the posterior fontanelle, staying behind the nasolacrimal duct, and below the orbital floor."]]},
+  {"id": "ant", "title": "Anterior ethmoidectomy", "gap": 0.9, "say": [[105.66, 115.8, "The ethmoid bulla and the anterior ethmoid cells are opened, keeping the lamina papyracea, the thin lateral wall towards the orbit, in view at all times."]]},
+  {"id": "post", "title": "Posterior ethmoidectomy", "gap": 0.8, "say": [[117.36, 123.83, "The basal lamella of the middle turbinate is entered low and medially, into the posterior ethmoid cells."], [124.37, 130.2, "An Onodi cell, a posterior ethmoid cell lying beside the optic nerve, is looked for."]]},
+  {"id": "sph", "title": "Sphenoidotomy", "gap": 0.8, "say": [[131.78, 139.26, "The sphenoid is opened through its natural ostium in the sphenoethmoidal recess, and enlarged medially and downwards."], [139.84, 149.53, "Inside, the carotid and optic prominences are identified, and the intersinus septum is never twisted, because it may attach to the carotid canal."]]},
+  {"id": "skull", "title": "Skull base, back to front", "gap": 0.9, "say": [[151.1, 161.4, "With the roof of the sphenoid as the reference, the cells are cleared off the skull base, working forwards, until the anterior ethmoidal artery is seen crossing the roof."]]},
+  {"id": "front", "title": "Frontal recess", "gap": 0.9, "say": [[162.96, 173.54, "If needed, the frontal recess is opened by clearing the agger nasi and the cells around it, using angled endoscopes, and keeping the mucosa in the recess intact."]]},
+  {"id": "risk", "title": "Structures at risk", "gap": 1.5, "say": [[175.07, 188.88, ""], [189.45, 191.61, "For education only."]]}
+ ],
+ "camera": [
+  ["title", 0, -0.55, 1.48, 23, [0.6, 0.6, -0.6]], ["title", 1, -0.75, 1.42, 19, [0.6, 0.9, -1]],
+  ["plan", 0.5, -1.0, 1.3, 13, [0.6, 1.2, -1.4]], ["plan", 1, -1.2, 1.32, 12, [0.6, 1.1, -1.6]],
+  ["nose", 0.06, -1.3, 1.45, 14, [0.4, -0.2, 0]], ["sph", 1, -1.35, 1.45, 13, [0.4, 0.1, -0.7]], ["front", 0.96, -1.2, 1.45, 14, [0.4, 0.9, -0.2]],
+  ["risk", 0.12, -0.9, 1.35, 14, [0.5, 1.0, -1.2]], ["risk", 1, -0.6, 1.3, 14, [0.5, 1.0, -1]]
+ ],
+ "labels": [
+  ["plan", 3.6, 16.8, "f_cribriform", "Cribriform plate", 1], ["plan", 7.0, 16.8, "f_lamina", "Lamina papyracea", 1], ["plan", 11.6, 16.8, "ica", "Internal carotid artery", 1], ["plan", 12.6, 16.8, "cn2", "Optic nerve", 1], ["plan", 14.6, 17.0, "f_aef", "Anterior ethmoidal artery", 1],
+  ["nose", 4.6, 10.8, "s_it", "Inferior turbinate"], ["nose", 7.2, 10.8, "s_mt", "Middle turbinate"], ["nose", 9.3, 10.8, "s_sep", "Septum"], ["nose", 14.2, 18.4, "s_unc", "Uncinate process"], ["nose", 16.2, 18.4, "s_bulla", "Ethmoid bulla"],
+  ["unc", 4.2, 6.2, "s_ost", "Infundibulum and ostium"], ["unc", 6.6, 11.4, "s_nld", "Nasolacrimal duct beneath", 1],
+  ["max", 0.9, 3.4, "s_ost", "Natural ostium"], ["max", 6.4, 8.2, "s_font", "Posterior fontanelle"], ["max", 10.6, 13.2, "s_floor", "Orbital floor above", 1],
+  ["ant", 0.6, 2.6, "s_bulla", "Ethmoid bulla"], ["ant", 5.6, 11.0, "s_lam", "Lamina papyracea", 1],
+  ["post", 0.6, 3.4, "s_bl", "Basal lamella"], ["post", 7.4, 13.0, "s_onodi", "Where an Onodi cell would lie", 1],
+  ["sph", 1.0, 4.2, "s_so", "Sphenoid ostium"], ["sph", 9.0, 18.0, "s_ica", "Carotid prominence", 1], ["sph", 10.2, 18.0, "s_opt", "Optic prominence", 1], ["sph", 13.0, 18.0, "s_iss", "Intersinus septum"],
+  ["skull", 5.0, 11.4, "s_roof", "Skull base", 1], ["skull", 8.4, 11.4, "s_aea", "Anterior ethmoidal artery", 1],
+  ["front", 2.6, 5.2, "s_agger", "Agger nasi"], ["front", 8.2, 11.6, "s_fs", "Frontal sinus"],
+  ["risk", 2.2, 16.6, "f_lamina", "Orbit and lamina papyracea", 1], ["risk", 4.6, 16.6, "cn2", "Optic nerve", 1], ["risk", 5.9, 16.6, "ica", "Internal carotid artery", 1], ["risk", 7.6, 16.6, "f_aef", "Anterior ethmoidal artery", 1], ["risk", 9.4, 16.6, "nasolacrimal", "Nasolacrimal duct", 1], ["risk", 11.2, 16.6, "f_cribriform", "Cribriform plate and skull base", 1]
+ ],
+ "glow": [["ica", "plan", 11.4, 17.0], ["cn2", "plan", 12.4, 17.0], ["ethmoidal_arteries", "plan", 14.4, 17.2], ["orbit_contents", "risk", 2.0, 17], ["cn2", "risk", 4.4, 17], ["ica", "risk", 5.7, 17], ["ethmoidal_arteries", "risk", 7.4, 17], ["nasolacrimal", "risk", 9.2, 17]]
+}
