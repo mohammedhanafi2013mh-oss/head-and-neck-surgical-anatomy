@@ -28,7 +28,8 @@ float gCut; // distance to the nearest freshly cut surface
 int gM;     // what was met
 const int MUC = 0, UNC = 1, BUL = 2, BAS = 3, LAMI = 4, ROOF = 5, AEA = 6, OPT = 7, ICA = 8, MT = 9, IT = 10, SEP = 11, STEEL = 12, SPH = 13, NLD = 14, HELD = 15, MAXS = 16;
 void add(inout float d, float x, float k, int m) { if (x < d) gM = m; d = k > 0. ? smin(d, x, k) : min(d, x); }
-float optic(vec3 p) { return cap(p, vec3(-.22, 1.78, -2.55), vec3(.42, 2.12, -3.95), .15); }
+// the optic nerve lies in the bone where the side wall curves into the roof: only a low ridge shows
+float optic(vec3 p) { return smin(cap(p, vec3(-.2, 1.84, -2.4), vec3(-.03, 2.09, -3.2), .16), cap(p, vec3(-.03, 2.09, -3.2), vec3(.2, 2.13, -4.), .16), .05); }
 float carotid(vec3 p) { return min(cap(p, vec3(-.02, .5, -3.76), vec3(-.02, 1.2, -3.68), .23), cap(p, vec3(-.02, 1.2, -3.68), vec3(.02, 1.66, -3.8), .21)); }
 float artery(vec3 p) { vec3 a = vec3(LAM, 1.93, -.95), b = vec3(.68, 1.93, -.68); p.z += .03 * sin(p.x * 7.); p.y += .015 * sin(p.x * 9. + 1.); return cap(p, a, b, .026); }
 float tool(vec3 p) {
@@ -44,7 +45,7 @@ float tool(vec3 p) {
 float ethmoid(vec3 p, out float cut) {
   float ry = roofY(p.z), wob = .035 * (noise(p * 7.) - .5);
   float bulla = ell(p - vec3(.1, .5, -.32) + .05 * vec3(sin(p.y * 4.), sin(p.x * 5. + p.z * 3.), 0.), vec3(.42, .4, .46));
-  float ant = rbox(p - vec3(.15, 1.45, -.5), vec3(.49, .62, .74), .16), agger = ell(p - vec3(-.02, 1.42, .56), vec3(.5, .52, .5)); vec3 pq = p - vec3(.17, 1.05, -1.8); pq.z += .22 * (pq.y + .5) * S(.9, -.9, pq.y) - .1 * sin(p.x * 3.4 + .6); float post = rbox(pq, vec3(.55, 1.02, .58), .34);
+  float ant = rbox(p - vec3(.15, 1.45, -.5), vec3(.49, .62, .74), .16), agger = ell(p - vec3(-.02, 1.42, .56), vec3(.5, .52, .5)); vec3 pq = p - vec3(.17, 1.18, -1.84); pq.z += .22 * (pq.y + .5) * S(.9, -.9, pq.y) - .1 * sin(p.x * 3.4 + .6); float post = rbox(pq, vec3(.55, .92, .58), .3); post = smax(post, (p.z + 1.28 + .9 * max(0., .8 - p.y)) * .75, .1);
   float ea = smin(smin(bulla, ant, .22), agger, .3), e = min(ea, post);
   if (e > .25) { cut = 1.; return e; }
   int m = ea < post ? BUL : BAS;
@@ -79,9 +80,9 @@ float map(vec3 p) {
   float hole = max(length((p.yz - vec2(my, mz)) / vec2(1., 1.45)) - mix(.075, .31, uMax) - .02 * noise(p * 9.) * uMax, max(p.x + .05, -.7 - p.x));
   x = min(mx, hole); if (x < .1 && p.x < -.36) gM = MAXS; if (uMax > .01) gCut = min(gCut, abs(hole)); d = smax(d, -x, .05);
   if (p.z < -1.9) {
-    float sx = rbox(p - vec3(.62, 1.42, -3.12), vec3(.78, .86, .78), .42); sx = max(sx, p.x - 1.3 - .12 * sin(p.z * 2. + 1.)); sx = smax(sx, -carotid(p), .1); sx = smax(sx, -optic(p), .08);
+    float sx = rbox(p - vec3(.62, 1.42, -3.12), vec3(.78, .86, .78), .42); sx = max(sx, p.x - 1.3 - .12 * sin(p.z * 2. + 1.)); sx = smax(sx, -carotid(p), .1); sx = smax(sx, -optic(p), .14);
     float so = sphenoidHole(p);
-    x = min(sx, so); if (uSph > .01) gCut = min(gCut, abs(so)); if (x < .08 && p.z < -2.36) gM = carotid(p) < .06 ? ICA : optic(p) < .06 ? OPT : SPH; d = smax(d, -x, .04);
+    x = min(sx, so); if (uSph > .01) gCut = min(gCut, abs(so)); if (x < .08 && p.z < -2.36) gM = carotid(p) < .06 ? ICA : optic(p) < .1 ? OPT : SPH; d = smax(d, -x, .04);
   }
   if (p.z > -.2 && p.y > 1.) {
     float fs = ell(p - vec3(.15, 3.65, 1.5), vec3(1.1, 1.35, .5)), ft = max(cap(p, vec3(.2, 1.3, .55), vec3(.28, 2.75, 1.12), mix(.05, .27, uFro)), 1. - p.y);
@@ -104,6 +105,17 @@ float map(vec3 p) {
   float q = p.z - clamp(p.z, -1.88, .86), bulb = length(vec3((p.x - xs + .035) * 1.05, (p.y - ye - .08) * .8, q)) - .15 - .06 * S(-.3, .8, p.z) - .025 * noise(p * 3.);
   x = smin(sheet, bulb, .16) ; add(d, x, .05, MT);
   if (p.z < -.9) { float st = max(max(abs(p.x - .69 + .03 * sin(p.y * 5.)) - .05, .98 + .85 * S(.55, 1., uPost) - p.y), max(p.z + 1.42, -2.2 - p.z)); add(d, st - .02, .05, MT); }
+  // the basal lamella is the turbinate's own attachment: one curved sheet that leaves it, crosses to the
+  // lamina papyracea and the skull base, and sweeps back below into its horizontal part
+  if (p.z < -.6) {
+    float bow = .07 * sin((p.x + .3) * 3.) + .05 * sin(p.y * 3.1 + .4); vec2 w = vec2(p.y, p.z + bow);
+    float bl = smin(smin(seg2(w, vec2(2.4, -1.02), vec2(.62, -1.1)), seg2(w, vec2(.62, -1.1), vec2(.3, -1.42)), .12), seg2(w, vec2(.3, -1.42), vec2(.2, -2.02)), .12) - .05;
+    bl = max(bl, max(p.x - xs, LAM - .1 - p.x));
+    if (uPost > .001) { // opened low and medially, then up and sideways; the lower strut stays and holds the turbinate
+      vec3 c0 = vec3(LAM + .03, .47, -1.75), c1 = vec3(xs - .13, ry - .1, -.7); float hb = max(rbox(p - (c0 + c1) * .5, (c1 - c0) * .5, .14), length(p - vec3(.46, .62, -1.12)) - 1.75 * uPost) + .02 * sin(p.x * 17. + 5. * p.y) * sin(p.y * 13. - p.x * 6.);
+      bl = smax(bl, -hb, .025); if (bl < .04) gCut = min(gCut, abs(hb)); }
+    add(d, bl, .13, BAS);
+  }
   vec3 i0 = vec3(.17, -1.36, 1.05), i1 = vec3(.2, -1.5, -1.95); float it = cap(p * vec3(1.12, .92, 1.), i0 * vec3(1.12, .92, 1.), i1 * vec3(1.12, .92, 1.), .36 + .03 * sin(p.z * 2.6 + 1.) + .035 * (noise(p * 3.2) - .5));
   it = smin(it, rbox(p - vec3(-.12, -1.12, -.45), vec3(.25, .09, 1.45), .08), .2); add(d, it, .1, IT);
   // septum and floor
@@ -125,9 +137,9 @@ void main() {
     vec3 L = normalize(uPos + uU * .1 - p), V = -rd; float dist = length(uPos - p), fall = uLight * 1.12 / (.3 + dist * dist * .34);
     float f1 = fbm(p * 5.), f2 = noise(p * 26.), f3 = noise(p * 60.);
     vec3 pink = mix(vec3(.72, .27, .235), vec3(.88, .49, .43), f1), base = pink;
-    if (m == SEP) base = mix(pink, vec3(.9, .55, .47), .5); else if (m == MT) base = mix(pink, vec3(.93, .56, .49), .45); else if (m == IT) base = mix(pink, vec3(.74, .24, .22), .35);
+    if (m == SEP) base = mix(pink, vec3(.9, .55, .47), .5); else if (m == MT || m == BAS) base = mix(pink, vec3(.93, .56, .49), .45); else if (m == IT) base = mix(pink, vec3(.74, .24, .22), .35);
     if (p.x < .1 && p.z < .5 && p.z > -2.25 && m != UNC && m != IT && m != AEA && m != STEEL && m != HELD) base = mix(base, mix(vec3(.9, .62, .34), vec3(.86, .47, .36), .3 + .4 * f1), S(-.05, .35, p.y) * S(-.2, -.3, p.x) * (.35 + .4 * max(uAnt, uPost))); if (m == ROOF) base = mix(vec3(.93, .8, .68), vec3(.86, .5, .44), .25 + .4 * f1);
-    if (m == AEA) base = vec3(.78, .1, .08); if (m == OPT) base = vec3(.93, .74, .6); if (m == ICA) base = vec3(.85, .42, .37); if (m == SPH) base = mix(pink, vec3(.9, .66, .56), .5); if (m == MAXS) base = mix(pink, vec3(.93, .7, .5), .5);
+    if (m == AEA) base = vec3(.78, .1, .08); float on = m == OPT ? S(.1, .0, optic(p)) : 1.; if (m == OPT) base = mix(mix(pink, vec3(.9, .66, .56), .5), vec3(.94, .74, .62), on * .75); if (m == ICA) base = vec3(.85, .42, .37); if (m == SPH) base = mix(pink, vec3(.9, .66, .56), .5); if (m == MAXS) base = mix(pink, vec3(.93, .7, .5), .5);
     float w0 = noise(p * 2.3 + 4.), vein = S(.016, .0, abs(noise(p * vec3(4.4, 3.2, 2.6) + 1.3 * vec3(noise(p * 5.), noise(p * 5. + 8.), noise(p * 5. + 3.))) - .5)) * S(.5, .66, w0); if (m != STEEL && m != AEA) base = mix(base, vec3(.55, .07, .08), .42 * clamp(vein, 0., 1.));
     base *= .9 + .2 * f2; float wet = .75;
     if (cut < .045 && m != STEEL && m != HELD && m != AEA) { float k = S(.045, .008, cut), rm = noise(p * 9. + 4.), ed = S(.03, .12, abs(d0)); vec3 raw = mix(vec3(.8, .36, .3), vec3(.88, .62, .5), S(.4, .8, f1 + .2 * f2)); raw = mix(raw, vec3(.55, .09, .08), S(.5, .85, .6 * rm + .4 * fbm(p * 14.)) * .62 * (1. - .6 * uClean)); raw = mix(raw, vec3(.93, .8, .67), S(.62, .85, noise(p * 17. + 9.)) * .3); raw = mix(raw, vec3(.58, .06, .05), ed * .8); base = mix(base, raw, k * .9); }
@@ -141,7 +153,7 @@ void main() {
     else col = base * mix(vec3(nl), vec3(wrap, wrap * .72, wrap * .68), .45) * fall * mix(vec3(ao), vec3(1.), vec3(.22, .05, .04)) + vec3(1., .95, .9) * sp * wet * min(fall, 1.6) * ao + base * fr * .1 * fall;
     int id = m == UNC ? 1 : m == BUL ? 2 : m == BAS ? 3 : m == LAMI ? 4 : m == ROOF ? 5 : m == AEA ? 6 : m == OPT ? 7 : m == ICA ? 8 : m == MT ? 9 : m == IT ? 10 : m == SEP ? 11 : m == NLD ? 0 : -1;
     if (m == NLD || m == MUC) { float q = (p.z - .84 - p.y * .12) / .15; col += uG[0] * vec3(1., .42, .08) * (.13 + .1 * nl) * exp(-q * q) * S(.1, -.1, p.x) * S(-1.2, -.8, p.y) * S(1.2, .8, p.y); }
-    if (id > 0) { float gl = uG[id]; if (id == 6 || id == 7 || id == 8 || id == 4 || id == 5 || id == 0) col += gl * vec3(1., .42, .08) * (.1 + .17 * fr + .12 * nl) * (1. + .25 * sin(uT * 4.)); else col *= 1. + gl * vec3(.4, .38, .32) * (1. + .3 * sin(uT * 4.)); }
+    if (id > 0) { float gl = uG[id] * on; if (id == 6 || id == 7 || id == 8 || id == 4 || id == 5 || id == 0) col += gl * vec3(1., .42, .08) * (.1 + .17 * fr + .12 * nl) * (1. + .25 * sin(uT * 4.)); else col *= 1. + gl * vec3(.4, .38, .32) * (1. + .3 * sin(uT * 4.)); }
   }
   float lum = dot(col, vec3(.3, .55, .15)); col *= (1. + lum * .16) / (1. + lum * 1.05); col = mix(vec3(dot(col, vec3(.3, .55, .15))), col, 1.18); col = pow(clamp(col, 0., 1.), vec3(.5));
   col *= S(1.0, .93, r) * (1. - .28 * r * r); o = vec4(col, 1.);

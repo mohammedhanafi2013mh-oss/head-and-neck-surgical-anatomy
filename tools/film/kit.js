@@ -137,6 +137,18 @@ window.FILM_KIT = () => {
   // Move whole meshes: turned about a point, then shifted.
   function rigid(list, c, axis) { const C = V(c), A = V(axis).normalize(), rest = list.map((m) => { const w = m.position.clone(); return [m, w, m.quaternion.clone()]; }); return (ang, d) => { const Q = new T.Quaternion().setFromAxisAngle(A, ang); rest.forEach(([m, p0, q0]) => { m.quaternion.copy(Q).multiply(q0); m.position.copy(p0).sub(C).applyQuaternion(Q).add(C).add(V(d)); }); }; }
 
+  // A small vessel or band drawn for the film: through some points, from one width to another.
+  function tube(pts, r0, r1, color, o = {}) { const c = new T.CatmullRomCurve3(pts.map(V)), n = 40, g = new T.TubeGeometry(c, n, 1, 10), p = g.attributes.position; for (let i = 0; i <= n; i++) { const w = c.getPointAt(i / n), r = mix(r0, r1, i / n); for (let j = 0; j <= 10; j++) { const q = i * 11 + j; p.setXYZ(q, w.x + (p.getX(q) - w.x) * r, w.y + (p.getY(q) - w.y) * r, w.z + (p.getZ(q) - w.z) * r); } } g.computeVertexNormals(); const m = new T.Mesh(g, mat({ color, roughness: 0.5, clearcoat: 0.25, clearcoatRoughness: 0.4, ...o })); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; group.add(m); return m; }
+  // A tube that can be bent: bend(fn) moves the points along its middle and the wall follows, so it
+  // never shears or flattens. at(p) finds the place along it nearest to p, step(u, d) goes d further.
+  function strand(pts, r0, r1, color, o = {}) {
+    const m = tube(pts, r0, r1, color, o), c = new T.CatmullRomCurve3(pts.map(V)), len = c.getLength(), n = Math.max(24, Math.min(160, Math.ceil(len / 0.045))), sides = 10;
+    m.geometry.dispose(); m.geometry = new T.TubeGeometry(c, n, 1, sides); const g = m.geometry, p = g.attributes.position, N = g.attributes.normal;
+    const mid = Array.from({ length: n + 1 }, (_, i) => c.getPointAt(i / n)), now = mid.map((q) => q.clone()), t = new T.Vector3(), a = new T.Vector3(), b = new T.Vector3(), w = new T.Vector3();
+    const wall = () => { a.set(0.31, 0.42, 0.85); for (let i = 0; i <= n; i++) { t.copy(now[Math.min(n, i + 1)]).sub(now[Math.max(0, i - 1)]); if (t.lengthSq() < 1e-12) t.set(0, 1, 0); t.normalize(); a.addScaledVector(t, -a.dot(t)); if (a.lengthSq() < 1e-6) a.set(t.y, -t.x, 0.01); a.normalize(); b.crossVectors(t, a); const r = mix(r0, r1, i / n); for (let j = 0; j <= sides; j++) { const f = (j / sides) * Math.PI * 2; w.copy(a).multiplyScalar(-Math.cos(f)).addScaledVector(b, Math.sin(f)); const q = i * (sides + 1) + j; N.setXYZ(q, w.x, w.y, w.z); p.setXYZ(q, now[i].x + w.x * r, now[i].y + w.y * r, now[i].z + w.z * r); } } p.needsUpdate = N.needsUpdate = true; };
+    wall(); g.setAttribute("rest", new T.BufferAttribute(p.array.slice(), 3));
+    return { mesh: m, len, at: (x) => { let k = 0, d = 1e9; mid.forEach((q, i) => { const e = q.distanceTo(V(x)); if (e < d) { d = e; k = i; } }); return k / n; }, step: (u, d) => c.getPointAt(clamp(u + d / len)), bend: (fn) => { mid.forEach((q, i) => { now[i].copy(q); fn(now[i], i / n); }); wall(); } };
+  }
   // ---- instruments: tip at the origin, handle along +y ----
   const steel = mat({ color: 0xc9ced4, metalness: 0.9, roughness: 0.28 }), dark = mat({ color: 0x3a4048, metalness: 0.7, roughness: 0.4 }), gold = mat({ color: 0xd8b25a, metalness: 0.8, roughness: 0.35 });
   const top = (g) => { g.traverse((o) => { if (o.isMesh) { o.material = o.material.clone(); o.material.transparent = true; o.renderOrder = 30; o.castShadow = true; } }); g.visible = false; group.add(g); return g; };
@@ -186,5 +198,5 @@ window.FILM_KIT = () => {
   }
   function setup(hidden = []) { v.landmarks.group.visible = false; v.setLayers(Object.keys(v.layerVisible)); v.setFocus([]); v.setDanger([]); v.hidden.clear(); hidden.forEach((id) => v.hidden.add(id)); v.refresh(); v.scene.updateMatrixWorld(true); }
   const anchor = (id) => v.structures.get(id).anchor.toArray();
-  return { T, v, V, clamp, mix, ease, ramp, during, hash, group, mat, meshes, frame, heights, skin, bed, cuttable, copy, deform, pull, turn, rigid, where, scalpel, jaws, retractor, sucker, hold, clips, light, setup, anchor, steel, dark, gold, top };
+  return { T, v, V, clamp, mix, ease, ramp, during, hash, group, mat, meshes, frame, heights, skin, bed, cuttable, copy, deform, pull, turn, rigid, where, tube, strand, scalpel, jaws, retractor, sucker, hold, clips, light, setup, anchor, steel, dark, gold, top };
 };

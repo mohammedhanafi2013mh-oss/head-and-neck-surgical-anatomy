@@ -25,7 +25,7 @@
   ["unc", 4.2, 6.2, "s_ost", "Infundibulum and ostium"], ["unc", 6.6, 11.4, "s_nld", "Nasolacrimal duct beneath", 1],
   ["max", 0.9, 3.4, "s_ost", "Natural ostium"], ["max", 6.4, 8.2, "s_font", "Posterior fontanelle"], ["max", 10.6, 13.2, "s_floor", "Orbital floor above", 1],
   ["ant", 0.6, 2.6, "s_bulla", "Ethmoid bulla"], ["ant", 5.6, 11.0, "s_lam", "Lamina papyracea", 1],
-  ["post", 0.6, 3.4, "s_bl", "Basal lamella"], ["post", 7.4, 13.0, "s_onodi", "Where an Onodi cell would lie", 1],
+  ["post", 0.5, 3.6, "s_bl", "Basal lamella"], ["post", 0.5, 3.6, "s_mt2", "Middle turbinate"], ["post", 7.4, 13.0, "s_onodi", "Where an Onodi cell would lie", 1],
   ["sph", 1.0, 4.2, "s_so", "Sphenoid ostium"], ["sph", 9.0, 18.0, "s_ica", "Carotid prominence", 1], ["sph", 10.2, 18.0, "s_opt", "Optic prominence", 1], ["sph", 13.0, 18.0, "s_iss", "Intersinus septum"],
   ["skull", 5.0, 11.4, "s_roof", "Skull base", 1], ["skull", 8.4, 11.4, "s_aea", "Anterior ethmoidal artery", 1],
   ["front", 2.6, 5.2, "s_agger", "Agger nasi"], ["front", 8.2, 11.6, "s_fs", "Frontal sinus"],
