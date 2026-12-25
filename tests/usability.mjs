@@ -563,6 +563,27 @@ await check("Guide", "'?' opens the quick guide with offline status", async () =
   await page.keyboard.press("Escape");
   return await page.textContent("#install-status");
 });
+await check("Guide", "'Send the link' shares the website at the open region, or copies it", async () => {
+  await page.keyboard.press("?");
+  await page.waitForSelector("#help-dialog[open]");
+  const sent = await page.evaluate(async () => {
+    const out = {}, press = async () => { document.querySelector("#send-link").click(); await new Promise((r) => setTimeout(r, 200)); };
+    const set = (o, k, value) => Object.defineProperty(o, k, { value, configurable: true });
+    set(navigator, "share", async (d) => { out.shared = d.url; });
+    await press();
+    set(navigator, "share", undefined);
+    set(navigator, "clipboard", { writeText: async (t) => { out.copied = t; } });
+    await press();
+    out.status = document.querySelector("#send-status").textContent;
+    delete navigator.share;
+    delete navigator.clipboard;
+    return { ...out, hash: location.hash, windows: document.querySelector("#windows-link").href };
+  });
+  await page.keyboard.press("Escape");
+  expect(sent.hash.length > 1 && sent.shared.endsWith("/head-and-neck-surgical-anatomy/" + sent.hash) && sent.copied === sent.shared, JSON.stringify(sent));
+  expect(/copied/.test(sent.status) && /releases\/latest$/.test(sent.windows), JSON.stringify(sent));
+  return sent.shared;
+});
 await check("Theme", "Theme button cycles automatic → light → dark and is remembered", async () => {
   const seen = [];
   for (let i = 0; i < 3; i++) {

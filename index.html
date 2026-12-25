@@ -195,7 +195,16 @@
       </div>
       <progress id="offline-progress" max="1" value="0" hidden></progress>
       <p id="ios-hint" class="small" hidden>On iPhone or iPad: open this page in Safari, tap <strong>Share</strong>, then <strong>Add to Home Screen</strong>.</p>
-      <p class="muted small">Android and Windows apps are on the project's GitHub Releases page.</p>
+      <div id="computer-help">
+        <h3>Use on a computer</h3>
+        <p class="muted small">The app runs in any browser, with nothing to install. Send yourself the link and open it on the computer: it starts at what you are looking at now.</p>
+        <div class="help-actions">
+          <button id="send-link" type="button" class="primary">Send the link</button>
+          <a id="windows-link" href="https://github.com/mohammedhanafi2013mh-oss/head-and-neck-surgical-anatomy/releases/latest" target="_blank" rel="noopener">Download for Windows</a>
+        </div>
+        <p id="send-status" class="small" role="status"></p>
+        <p id="windows-note" class="muted small">For Windows, choose the file ending in <strong>windows-setup.exe</strong>. Windows may warn that the publisher is unknown: tap <strong>More info</strong>, then <strong>Run anyway</strong>.</p>
+      </div>
       <p class="muted small">For education only. Check every surgical detail against current atlases and senior guidance.</p>
     </div>
   </dialog>
