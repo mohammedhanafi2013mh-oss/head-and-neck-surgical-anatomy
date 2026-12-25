@@ -9,6 +9,7 @@ window.ANATOMY.regions.skull_base = {
   id: "skull_base",
   title: "Skull base",
   subtitle: "Cranial fossae, foramina, cranial nerves I–XII and the vessels that cross the skull base (both sides; courses traced on the right)",
+  lifelike: { boneTone: 0.7 }, // broad pale plates, seen from above under the light
 
   overview: {
     intro:

@@ -46,8 +46,42 @@
     node: { color: 0xb08a72, roughness: 0.5, clearcoat: 0.4 },
     cartilage: { color: 0xdcb8a6, roughness: 0.5, clearcoat: 0.25 },
     skin: { color: 0xd3a68e, roughness: 0.55, clearcoat: 0.1, clearcoatRoughness: 0.5, sheen: 0.4, sheenColor: 0xffc2ad },
-    fat: { color: 0xd9b469, roughness: 0.42, clearcoat: 0.6, clearcoatRoughness: 0.3, sheen: 0.2, sheenColor: 0xfff0c8 }
+    fat: { color: 0xd9b469, roughness: 0.42, clearcoat: 0.6, clearcoatRoughness: 0.3, sheen: 0.2, sheenColor: 0xfff0c8 },
+    mucosa: { color: 0xc97a72, roughness: 0.45, clearcoat: 0.7, clearcoatRoughness: 0.22, sheen: 0.25, sheenColor: 0xffc4bd },
+    tongue: { color: 0xc4746c, roughness: 0.55, clearcoat: 0.5, clearcoatRoughness: 0.35, sheen: 0.3, sheenColor: 0xffc4bd },
+    tonsil: { color: 0xc06a62, roughness: 0.45, clearcoat: 0.65, clearcoatRoughness: 0.25 },
+    thyroid: { color: 0x8c4636, roughness: 0.42, clearcoat: 0.65, clearcoatRoughness: 0.25 },
+    parathyroid: { color: 0xb9813f, roughness: 0.42, clearcoat: 0.6, clearcoatRoughness: 0.25 },
+    brain: { color: 0xd9bfae, roughness: 0.45, clearcoat: 0.6, clearcoatRoughness: 0.25 },
+    fascia: { color: 0xd9d3c8, roughness: 0.4, clearcoat: 0.55, clearcoatRoughness: 0.3 },
+    sclera: { color: 0xe9e4da, roughness: 0.25, clearcoat: 0.9, clearcoatRoughness: 0.1 },
+    iris: { color: 0x6b4a2c, roughness: 0.4, clearcoat: 0.6, clearcoatRoughness: 0.1 },
+    pupil: { color: 0x07080a, roughness: 0.3, clearcoat: 0.9, clearcoatRoughness: 0.08 },
+    cornea: { color: 0xf4f8fa, roughness: 0.05, clearcoat: 1, clearcoatRoughness: 0.03, opacity: 0.12 }
   };
+
+  // Structures whose tissue is told apart only in the lifelike look, in every region.
+  const LIFE_KIND = {};
+  const NAMED = [[/tooth/i, "tooth"], [/^cornea/i, "cornea"], [/^lens/i, "pupil"]]; // by the mesh's own name
+  const TENDON = {}; // how much of a muscle's ends is tendon: little where it ends in skin, lining or a midline raphe
+  const each = (table, value, ids) => ids.split(" ").forEach((id) => { table[id] = value; });
+  each(LIFE_KIND, "thyroid", "thyroid");
+  each(LIFE_KIND, "parathyroid", "parathyroid_superior parathyroid_inferior pituitary");
+  each(LIFE_KIND, "fat", "thymus orbit_contents");
+  each(LIFE_KIND, "tonsil", "tonsils");
+  each(LIFE_KIND, "tongue", "tongue");
+  each(LIFE_KIND, "mucosa", "nasopharynx nasal_mucosa vestibular_folds");
+  each(LIFE_KIND, "brain", "brainstem");
+  each(LIFE_KIND, "bone", "cochlea labyrinth");
+  each(LIFE_KIND, "cartilage", "larynx oesophagus_trachea");
+  each(LIFE_KIND, "sclera", "globe");
+  each(LIFE_KIND, "iris", "inner_eye");
+  each(LIFE_KIND, "space", "triangle");
+  each(LIFE_KIND, "fascia", "investing_fascia galea tmj_capsule sphenomandibular stylomandibular pterygospinous thyrohyoid_membrane cricothyroid_membrane quadrangular_membrane vocal_folds tarsi lockwood annulus tentorium");
+  each(TENDON, 0.02, "frontalis occipitalis temporoparietalis orbicularis_oculi corrugator procerus nasalis depressor_septi orbicularis_oris levator_labii zygomaticus_minor zygomaticus_major levator_anguli_oris risorius depressor_anguli_oris depressor_labii mentalis facial_muscles platysma constrictor constrictors superior_constrictor pharynx laryngopharynx oesophagus genioglossus hyoglossus styloglossus salpingopharyngeus stylopharyngeus mylohyoid pca lca interarytenoid thyroarytenoid cricothyroid");
+  const ACROSS = {}; // these run across towards the midline, not along the muscle's length
+  each(ACROSS, [1, 0.02, 0], "constrictor constrictors superior_constrictor mylohyoid");
+  each(TENDON, 0.06, "sternohyoid sternothyroid thyrohyoid strap geniohyoid trapezius levator_scapulae splenius");
 
   // How much baked ambient occlusion darkens the most enclosed surfaces (0–1).
   const AO_STRENGTH = 0.75;
@@ -57,7 +91,7 @@
 
     tissue(kind, opts = {}) {
       const t = (lifelike && LIFELIKE_TISSUE[kind]) || TISSUE[kind] || TISSUE.muscle;
-      const opacity = opts.opacity ?? 1;
+      const opacity = t.opacity ?? opts.opacity ?? 1;
       const m = new THREE.MeshPhysicalMaterial({
         color: opts.color ?? t.color,
         roughness: t.roughness,
@@ -77,7 +111,7 @@
         m.sheenColor.setHex(t.sheenColor);
         m.sheenRoughness = 0.6;
       }
-      if (lifelike && LIFE[kind] && opts.color !== undefined) m.color.lerp(new THREE.Color(t.color), 0.8); // keep a hint of the region's own colour
+      if (lifelike && LIFE[kind] && kind !== "duct" && opts.color !== undefined) m.color.lerp(new THREE.Color(t.color), kind === "node" ? 0.5 : 0.8); // keep a hint of the region's own colour (the level, for nodes)
       if (SURFACE[kind] || SCATTER[kind]) patchTissue(m, kind);
       return m;
     },
@@ -127,7 +161,9 @@
         const geo = new THREE.BufferGeometry();
         geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
         const style = look[m.id] || { kind: "muscle" };
-        if (lifelike && style.kind === "node") { // bean-like, not perfect balls
+        // A lifelike-only tissue (LIFE_KIND) replaces the region's colour, which is a textbook one.
+        const life = lifelike && ((NAMED.find(([re]) => re.test(m.name)) || [])[1] || LIFE_KIND[m.id]), kind = life || style.kind;
+        if (lifelike && kind === "node") { // bean-like, not perfect balls
           for (let i = 0; i < pos.length; i += 3) {
             const x = pos[i], y = pos[i + 1], z = pos[i + 2];
             pos[i] += 0.05 * Math.sin(y * 6 + z * 4); pos[i + 1] += 0.07 * Math.sin(z * 7 + x * 5); pos[i + 2] += 0.07 * Math.sin(x * 6 + y * 5);
@@ -136,7 +172,8 @@
         geo.setIndex(new THREE.BufferAttribute(new Index(bin, m.indices, m.indexCount), 1));
         geo.computeVertexNormals();
         geo.computeBoundingBox();
-        const material = helpers.tissue(lifelike && /tooth/i.test(m.name) ? "tooth" : style.kind, style);
+        const material = helpers.tissue(kind, (life && life !== "space") || (lifelike && kind === "duct" && !/^route_|(frontal|maxillary|sphenoid)_drainage/.test(m.id)) ? { ...style, color: undefined } : style);
+        if (lifelike && lifelike.boneTone && kind === "bone") material.userData.tone.value = lifelike.boneTone;
         if (style.drill) addDrill(material);
         const aoStrength = style.ao ?? AO_STRENGTH; // a structure deep inside others can ask for less
         if (m.ao !== undefined && aoStrength > 0) {
@@ -152,10 +189,11 @@
           material.vertexColors = true;
         }
         const mesh = new THREE.Mesh(geo, material);
-        if (style.kind === "muscle") {
+        if (kind === "muscle") {
           helpers.setFiberDirection(mesh);
-          if (lifelike) layFibres(mesh, lifelike.fibres && lifelike.fibres[m.id]);
-        } else if (lifelike && style.kind === "gland") lobulate(mesh);
+          if (lifelike) layFibres(mesh, { dir: ACROSS[m.id], straight: m.id in ACROSS, ...(TENDON[m.id] && { tendon: [TENDON[m.id], TENDON[m.id]] }), ...(lifelike.fibres && lifelike.fibres[m.id]) });
+        } else if (lifelike && ["gland", "tonsil"].includes(kind)) lobulate(mesh);
+          else if (kind === "brain") soften(mesh);
         if (!byId.has(m.id)) byId.set(m.id, []);
         byId.get(m.id).push(mesh);
       }
@@ -184,7 +222,7 @@
   // Lifelike muscle: coordinates that run with the fibres. The muscle is cut into
   // slices along its line of pull; each point is placed by where it lies in its
   // slice, so fibres bend with the belly and gather where it narrows.
-  // opts: dir (line of pull, towards the upper end), tendon ([lower, upper] share).
+  // opts: dir (line of pull, towards the upper end), straight (parallel fibres, for sheets), tendon ([lower, upper] share).
   function layFibres(mesh, opts = {}) {
     const pos = mesh.geometry.attributes.position, n = pos.count, N = 18;
     const d = opts.dir ? V3(opts.dir).normalize() : mesh.material.userData.fiber.clone();
@@ -211,6 +249,7 @@
     const typical = slices.reduce((a, s) => a + s[1], 0) / N;
     const fib = new Float32Array(n * 3);
     P.forEach((p, i) => {
+      if (opts.straight) return fib.set([p.dot(u), p.dot(v), S[i]], i * 3);
       const f = (S[i] - lo) / step, k = Math.min(N - 2, Math.floor(f)), t = f - k;
       const [cx, w, cy] = slices[k].map((x, j) => x * (1 - t) + slices[k + 1][j] * t);
       fib[i * 3] = (p.dot(u) - cx) * (typical / Math.max(w, typical * 0.35));
@@ -222,9 +261,8 @@
     if (opts.tendon) mesh.material.userData.tendon.set(...opts.tendon);
   }
 
-  // Lifelike gland: a finer mesh, raised into rounded lobules. The attribute
-  // "lump" keeps the height (0 in the grooves, 1 on top) for the colour.
-  function lobulate(mesh) {
+  // A finer mesh of the same shape, up to about 24,000 triangles.
+  function refine(mesh) {
     const g = mesh.geometry;
     let pos = [...g.attributes.position.array], col = g.attributes.color ? [...g.attributes.color.array] : null, idx = [...g.index.array];
     const long = Math.max(...g.boundingBox.getSize(new THREE.Vector3()).toArray());
@@ -250,6 +288,39 @@
     g.setIndex(idx);
     g.deleteAttribute("normal");
     g.computeVertexNormals();
+  }
+
+  // Lifelike brain: hard creases of the coarse model rounded off (Taubin
+  // smoothing, which keeps the size).
+  function soften(mesh) {
+    const g = mesh.geometry, p = g.attributes.position.array, n = p.length / 3, idx = g.index.array;
+    // Join vertices that share a place, so the surface has no seams.
+    const at = new Map();
+    const first = Array.from({ length: n }, (_, i) => {
+      const key = ((Math.round(p[i * 3] * 500) + 8192) * 16384 + Math.round(p[i * 3 + 1] * 500) + 8192) * 16384 + Math.round(p[i * 3 + 2] * 500) + 8192;
+      if (!at.has(key)) at.set(key, i);
+      return at.get(key);
+    });
+    for (let i = 0; i < idx.length; i++) idx[i] = first[idx[i]];
+    const sum = new Float32Array(n * 3), count = new Uint16Array(n);
+    for (const share of [0.5, -0.52, 0.5, -0.52, 0.5, -0.52, 0.5, -0.52, 0.5, -0.52, 0.5, -0.52, 0.5, -0.52, 0.5, -0.52]) {
+      sum.fill(0); count.fill(0);
+      for (let i = 0; i < idx.length; i += 3) for (let k = 0; k < 3; k++) {
+        const a = idx[i + k], b = idx[i + (k + 1) % 3];
+        for (let j = 0; j < 3; j++) { sum[a * 3 + j] += p[b * 3 + j]; sum[b * 3 + j] += p[a * 3 + j]; }
+        count[a]++; count[b]++;
+      }
+      for (let i = 0; i < n; i++) if (count[i]) for (let j = 0; j < 3; j++) p[i * 3 + j] += share * (sum[i * 3 + j] / count[i] - p[i * 3 + j]);
+    }
+    g.computeVertexNormals();
+    g.computeBoundingBox();
+  }
+
+  // Lifelike gland: a finer mesh, raised into rounded lobules. The attribute
+  // "lump" keeps the height (0 in the grooves, 1 on top) for the colour.
+  function lobulate(mesh) {
+    refine(mesh);
+    const g = mesh.geometry;
     const rand = (x, y, z, k) => { const t = Math.sin(x * 127.1 + y * 311.7 + z * 74.7 + k * 19.3) * 43758.5453; return t - Math.floor(t); };
     // Each cell's centre is worked out once: neighbouring vertices share cells.
     const centres = new Map();
@@ -347,7 +418,15 @@
     vein: { wrap: 0.2, color: 0x6a6cff },
     tooth: { wrap: 0.3, color: 0xffe2c0 },
     spongy: { wrap: 0.3, color: 0xffb070 },
-    bone: { wrap: 0.12, color: 0xffd8a8 }
+    bone: { wrap: 0.12, color: 0xffd8a8 },
+    tongue: { wrap: 0.45, color: 0xff4a3c },
+    tonsil: { wrap: 0.45, color: 0xff4a3c },
+    thyroid: { wrap: 0.35, color: 0xff5a38 },
+    parathyroid: { wrap: 0.4, color: 0xff9040 },
+    brain: { wrap: 0.45, color: 0xff9080 },
+    fascia: { wrap: 0.4, color: 0xffd6c8 },
+    sclera: { wrap: 0.4, color: 0xffd0c0 },
+    iris: { wrap: 0.2, color: 0xa0b8ff }
   };
   // Lifelike surfaces: each sets h (relief), c (colour) and wet (0 dry – 1 moist)
   // at the object-space point p, in centimetres.
@@ -371,6 +450,7 @@
     varying vec3 vFib;
     varying float vLump;
     uniform float uBump;
+    uniform float uTone;
     uniform vec2 uSpan;
     uniform vec2 uTendon;
     uniform highp sampler3D uNoise;
@@ -391,6 +471,13 @@
         if (d < a) { b = a; a = d; id = o.x; } else b = min(b, d);
       }
       return vec3(a, b - a, id);
+    }
+    // Fine surface vessels (0-1): lengths that taper and fade out, so they don't close into rings.
+    float vessels(vec3 p, float px) {
+      float m = fbm(p * 1.3 + 41.0), m2 = fbm(p * 2.0 + 77.0);
+      float on = smoothstep(0.5, 0.66, m), on2 = smoothstep(0.52, 0.66, m2);
+      float a = abs(fbm(p * 1.6 + 3.0) - 0.5), b = abs(fbm(p * 3.0 + 17.0) - 0.5);
+      return max((1.0 - smoothstep(0.0, 0.009 * on + px * 0.5 + 0.001, a)) * on, (1.0 - smoothstep(0.0, 0.01 * on2 + px * 0.6 + 0.001, b)) * on2 * 0.7);
     }
     vec3 bumpNormal(vec3 surfPos, vec3 surfNorm, float h) {
       vec3 sx = dFdx(surfPos), sy = dFdy(surfPos);
@@ -477,11 +564,12 @@
       wet = 0.8;` },
     artery: { strength: 0.006, code: `
       h = fbm(p * 9.0);
-      c = mix(c, ${rgb(0xd08a78)}, smoothstep(0.42, 0.75, fbm(p * 3.2)) * 0.5); // pale outer coat
+      c *= 0.92 + 0.16 * fbm(p * 6.0);
+      c = mix(c, ${rgb(0xc4685a)}, smoothstep(0.35, 0.85, fbm(p * 2.2)) * 0.32); // pale outer coat
       wet = 0.8;` },
     vein: { strength: 0.006, code: `
       h = fbm(p * 7.0);
-      c = mix(c, ${rgb(0x7a5672)}, smoothstep(0.4, 0.75, fbm(p * 2.4)) * 0.55);
+      c = mix(c, ${rgb(0x7a5672)}, smoothstep(0.3, 0.85, fbm(p * 1.7)) * 0.4);
       wet = 0.85;` },
     skin: { strength: 0.0024, code: `
       float f2 = 1.0 - smoothstep(0.006, 0.02, px);
@@ -499,6 +587,75 @@
       c = mix(c, ${rgb(0xb9724a)}, (1.0 - smoothstep(0.0, 0.25, k.y)) * 0.3 * f2);
       c = mix(c, ${rgb(0xa8382c)}, (1.0 - smoothstep(0.012, 0.03 + px, k.y)) * smoothstep(0.5, 0.65, fbm(p * 1.2 + 27.0)) * 0.55);
       wet = 0.5 + 0.5 * fbm(p * 2.2 + 5.0);` },
+    // Thyroid: smooth, red-brown and full of blood, faintly nodular under a thin
+    // capsule with fine vessels.
+    thyroid: { strength: 0.02, code: `
+      float f2 = 1.0 - smoothstep(0.02, 0.07, px);
+      vec3 w = p + (vnoise4(p * 3.0).xyz - 0.5) * 0.25;
+      vec3 k = cells(w * 5.0);
+      h = fbm(p * 3.0) * 0.8 + (1.0 - k.x * k.x) * 0.25 * f2 + vnoise(p * 30.0) * 0.06 * f2;
+      c *= 0.82 + 0.34 * fbm(p * 2.2) + 0.1 * (k.z - 0.5) * f2;
+      c = mix(c, c * vec3(0.7, 0.55, 0.55), (1.0 - smoothstep(0.0, 0.2, k.y)) * 0.3 * f2);
+      c = mix(c, ${rgb(0x6a1f24)}, vessels(p, px) * 0.6);
+      c = mix(c, ${rgb(0xc98a78)}, smoothstep(0.5, 0.85, fbm(p * 1.1 + 5.0)) * 0.25);
+      wet = 0.7 + 0.3 * fbm(p * 2.0);` },
+    parathyroid: { strength: 0.008, code: `
+      h = fbm(p * 7.0);
+      c *= 0.85 + 0.3 * fbm(p * 5.0);
+      c = mix(c, ${rgb(0x9a4a30)}, smoothstep(0.5, 0.8, fbm(p * 6.0 + 8.0)) * 0.35);
+      wet = 0.85;` },
+    // Brainstem: soft, pale and moist, streaked by its tracts, with fine pial vessels.
+    brain: { strength: 0.012, code: `
+      float f2 = 1.0 - smoothstep(0.01, 0.04, px);
+      h = fbm(p * vec3(5.0, 1.4, 5.0)) + 0.2 * fbm(p * 14.0) * f2;
+      c *= 0.88 + 0.22 * fbm(p * vec3(6.0, 1.5, 6.0));
+      c = mix(c, ${rgb(0xc99a8c)}, smoothstep(0.45, 0.8, fbm(p * 1.3)) * 0.45);
+      c = mix(c, ${rgb(0x9a3438)}, vessels(p, px) * 0.6);
+      wet = 0.85;` },
+    // Cartilage: bluish pearl, warmer and yellower where it has begun to ossify.
+    cartilage: { strength: 0.006, code: `
+      h = fbm(p * 4.0) * 0.7 + fbm(p * 14.0) * 0.3;
+      c = mix(c, ${rgb(0xd5d3c9)}, 0.5) * (0.88 + 0.2 * fbm(p * 3.0));
+      c = mix(c, ${rgb(0xcfae80)}, smoothstep(0.42, 0.75, fbm(p * 0.9 + 4.0)) * 0.5);
+      c = mix(c, ${rgb(0xc98d80)}, smoothstep(0.5, 0.8, fbm(p * 1.6 + 13.0)) * 0.3);
+      wet = 0.6 + 0.4 * fbm(p * 1.5);` },
+    // Lining of the mouth and throat: wet, with vessels showing through.
+    mucosa: { strength: 0.004, code: `
+      float f2 = 1.0 - smoothstep(0.006, 0.02, px);
+      h = fbm(p * 8.0) * 0.8 + vnoise(p * 40.0) * 0.2 * f2;
+      c *= 0.88 + 0.22 * fbm(p * 2.4);
+      c = mix(c, ${rgb(0xe0aa9c)}, smoothstep(0.45, 0.8, fbm(p * 1.2 + 9.0)) * 0.4);
+      c = mix(c, ${rgb(0x9c2c34)}, vessels(p * 1.2, px * 1.2) * 0.45);
+      wet = 0.75 + 0.35 * fbm(p * 3.0);` },
+    // Tongue: a velvet of fine papillae with redder dots among them.
+    tongue: { strength: 0.012, code: `
+      float f2 = 1.0 - smoothstep(0.02, 0.06, px);
+      vec3 k = cells(p * 13.0), r = cells(p * 3.6 + 5.0);
+      float dot1 = 1.0 - smoothstep(0.12, 0.2, r.x);
+      h = (1.0 - k.x * k.x) * 0.6 * f2 + dot1 * 0.35 * f2 + fbm(p * 2.0) * 0.6;
+      c *= 0.86 + 0.24 * fbm(p * 2.0) + 0.08 * (k.z - 0.5) * f2;
+      c = mix(c, ${rgb(0xe2bdb0)}, (1.0 - smoothstep(0.1, 0.6, k.x)) * smoothstep(0.35, 0.7, fbm(p * 1.1 + 3.0)) * 0.45);
+      c = mix(c, ${rgb(0xb0403c)}, dot1 * 0.5 * f2);
+      wet = 0.6 + 0.5 * fbm(p * 2.6 + 7.0);` },
+    tonsil: { strength: 0.012, code: `
+      h = fbm(p * 9.0);
+      c *= 0.75 + 0.35 * vLump + 0.1 * fbm(p * 5.0);
+      c = mix(c, ${rgb(0x7d2a2c)}, (1.0 - vLump) * 0.5);
+      wet = 0.9;` },
+    // Fascia, ligament and membrane: white, glistening, faintly fibrous.
+    fascia: { strength: 0.006, code: `
+      h = fbm(p * vec3(12.0, 2.0, 12.0));
+      c *= 0.86 + 0.24 * fbm(p * vec3(14.0, 1.6, 14.0));
+      c = mix(c, ${rgb(0xcfa698)}, smoothstep(0.45, 0.8, fbm(p * 1.4)) * 0.3);
+      wet = 0.6 + 0.4 * fbm(p * 2.0);` },
+    sclera: { strength: 0.002, code: `
+      h = fbm(p * 6.0);
+      c *= 0.94 + 0.1 * fbm(p * 3.0);
+      c = mix(c, ${rgb(0xb8483e)}, vessels(p * 2.0, px * 2.0) * 0.5);
+      wet = 1.0;` },
+    iris: { strength: 0.002, code: `
+      h = fbm(p * 12.0);
+      c *= 0.7 + 0.6 * fbm(p * 9.0);` },
     duct: { strength: 0.005, code: `
       h = fbm(p * 10.0);
       c *= 0.86 + 0.22 * fbm(p * 6.0);
@@ -515,6 +672,7 @@
     const life = lifelike && LIFE[kind];
     const spec = life || SURFACE[kind], sss = SCATTER[kind];
     material.userData.fiber = new THREE.Vector3(0, 1, 0);
+    material.userData.tone = { value: 1 };
     material.userData.span = new THREE.Vector2(-1e6, 1e6); // ends of the muscle along the fibre
     material.userData.tendon = new THREE.Vector2(0.12, 0.12); // how much of each end is tendon
     material.customProgramCacheKey = () => (life ? "life-" : "tissue-") + kind;
@@ -535,6 +693,7 @@
         "#include <begin_vertex>\n  vObjPos = position;"
       );
       if (life) {
+        shader.uniforms.uTone = material.userData.tone;
         shader.uniforms.uSpan = { value: material.userData.span };
         shader.uniforms.uTendon = { value: material.userData.tendon };
         shader.vertexShader = "attribute vec3 fib;\nvarying vec3 vFib;\nattribute float lump;\nvarying float vLump;\n" + shader.vertexShader.replace(
@@ -549,7 +708,7 @@
           vec3 p = vObjPos, c = diffuseColor.rgb;
           float px = length(fwidth(p));                                // size of a pixel here: detail finer than it fades out
           ${life.code}
-          diffuseColor.rgb = c;
+          diffuseColor.rgb = c * uTone;
         }`)
           .replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
         normal = bumpNormal(-vViewPosition, normal, uBump * h);`)
@@ -780,7 +939,7 @@
       this.dangerIds = new Set();
       this.selectedId = null;
       const meta = Object.fromEntries(region.structures.map((s) => [s.id, s]));
-      const life = this.lifelike && region.lifelike;
+      const life = this.lifelike && (region.lifelike || {}); // region.lifelike: extra meshes, fibre directions and boneTone (darker for broad pale bone)
       lifelike = life || null;
       this.setStudio(!!life);
       this.window = model.window || [];
