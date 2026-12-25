@@ -33,7 +33,7 @@
   ["flaps", 6, 11.4, "l_strap", "Strap muscles"],
   ["gland", 0.5, 2.6, "l_isth", "Thyroid isthmus"], ["gland", 3.4, 8.6, "l_lobeR", "Right lobe, goes with the larynx"], ["gland", 11.8, 15, "l_lobeL", "Left lobe, kept"],
   ["supra", 1, 10.6, "l_hyoid", "Hyoid"], ["supra", 2.4, 10.6, "l_supra", "Suprahyoid muscles"], ["supra", 12.4, 17.6, "l_ped", "Superior laryngeal artery", 1], ["supra", 13.8, 17.6, "l_sln", "Internal laryngeal nerve", 1],
-  ["constr", 2.4, 6.8, "l_con", "Inferior constrictor"], ["constr", 2.8, 16.2, "l_lam", "Thyroid lamina"], ["constr", 8.8, 16.2, "l_pir", "Piriform fossa mucosa"],
+  ["constr", 2.4, 6.8, "l_con", "Inferior constrictor"], ["constr", 2.8, 16.2, "l_lam", "Thyroid lamina"], ["constr", 12.3, 16.2, "l_pir", "Piriform fossa mucosa"],
   ["trachea", 1, 6.4, "l_tr", "Trachea"], ["trachea", 11.4, 14.6, "l_oes", "Oesophagus"],
   ["enter", 7.6, 10.4, "l_epi", "Epiglottis"], ["enter", 11.8, 16, "l_tum", "Tumour", 1],
   ["voice", 0.8, 3.2, "l_muc", "Pharyngeal mucosa"], ["voice", 5.6, 8.6, "l_valve", "Voice prosthesis"], ["voice", 11.4, 16, "l_myo", "Cricopharyngeal myotomy"],

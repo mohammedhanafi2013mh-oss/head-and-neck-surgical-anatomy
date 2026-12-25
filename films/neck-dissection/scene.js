@@ -102,7 +102,7 @@
       let sT = W(0, 0, 2), sD = dir(0.4, -0.5, 0.8), sS = 0, hT = W(0, 0, 2), hD = dir(-0.45, -0.6, 0.75), hS = 0;
       const useS = (a, b, p, d) => { const w = during(t, a, b, 0.5); if (w > 0) { sT = p.isVector3 ? p : W(...p); if (d) sD = d; sS = w; } }, useH = (a, b, p, d) => { const w = during(t, a, b, 0.5); if (w > 0) { hT = p.isVector3 ? p : W(...p); if (d) hD = d; hS = w; } };
       { const b = mix(-1.8, 4.6, lin(t, P(1.2), P(9))), a = -1.4 + 3 * Math.sin((t - P(0)) * 0.7); useS(P(0.8), P(9.8), [a, b, H(a, b) + 0.1], dir(0.2, -0.75, 0.65)); }
-      { const a = s.front - 0.1, b = 3.1 + 0.8 * Math.sin(t * 1.3); useS(A(3.2), A(11), [a, b, deep(a, b) + 0.5], dir(-0.35, -0.7, 0.65)); useS(A(15.6), A(20.4), [a, b, deep(a, b) + 0.5], dir(-0.35, -0.7, 0.65)); }
+      { const a = Math.max(s.front - 0.1, -6.3 + 0.5 * Math.sin(t * 0.9)), b = 3.1 + 0.8 * Math.sin(t * 1.3); useS(A(3.2), A(11), [a, b, deep(a, b) + 0.5], dir(-0.35, -0.7, 0.65)); useS(A(15.6), A(20.4), [a, b, deep(a, b) + 0.5], dir(-0.35, -0.7, 0.65)); }
       const fa = V(fvAt[0]).lerp(V(fvAt[1]), 0.5); useH(A(12.6), A(14.2), fa, dir(-0.2, -0.6, 0.8)); useS(A(14.2), A(15.5), fa, dir(-0.2, -0.6, 0.8));
       { const b = 1.4 + 3.6 * Math.cos((t - S(0)) * 0.85), a = ax(b) - 1.5 + 3.2 * pk; useS(S(1.2), S(11.8), [a, b, top(a, b) + 0.15], dir(0.55, -0.35, 0.75)); }
       useH(N(2.4), N(9.4), acc.step(mix(0.17, 0.42, lin(t, N(2.8), N(8.8))), 0), dir(-0.5, -0.5, 0.75)); useS(N(10.4), N(15.8), lp.clone().add(W(0.3, 0.2, 0.3).sub(V(O))), dir(0.35, 0.45, 0.8));
