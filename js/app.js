@@ -1436,9 +1436,34 @@
     hideFirstTip(true);
     $("#ios-hint").hidden = !(/iPhone|iPad|iPod/.test(navigator.userAgent) && !isStandalone());
     offlineStatus();
+    $("#send-status").textContent = "";
     helpDialog.showModal();
   }
   $("#help-open").addEventListener("click", openHelp);
+
+  // "Use on a computer": sends the website's address, at the region and structure on screen.
+  // The Android app leaves out the Windows download, as Google Play apps shouldn't link to
+  // installers; the website it sends has it.
+  $("#computer-help").hidden = /Electron/.test(navigator.userAgent);
+  $("#windows-link").hidden = $("#windows-note").hidden = !!window.Capacitor;
+  $("#send-link").addEventListener("click", async () => {
+    const link = { title: "Head & Neck Surgical Anatomy", url: SITE + location.hash };
+    const status = $("#send-status"), native = window.Capacitor?.Plugins?.Share;
+    status.textContent = "";
+    try {
+      if (native) return void await native.share({ ...link, dialogTitle: "Send the link" });
+      if (navigator.share) return void await navigator.share(link);
+    } catch (e) {
+      if (e?.name === "AbortError" || /cancell?ed/i.test(e?.message || "")) return; // closed without choosing
+      console.warn(e);
+    }
+    try {
+      await navigator.clipboard.writeText(link.url);
+      status.textContent = "Link copied. Paste it into a message or email to yourself.";
+    } catch (e) {
+      status.textContent = `Open this address on the computer: ${link.url}`;
+    }
+  });
   // Narrated films of the operations. The web app on GitHub Pages carries
   // them; the installed apps and the downloadable web app don't (they would
   // add tens of MB each), so a film that fails to load there plays from the website.

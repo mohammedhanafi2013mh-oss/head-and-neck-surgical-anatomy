@@ -74,7 +74,7 @@ Every module has a **CT / MRI** tab that slices the 3D model at any level (see b
 
 > For education only. Check every surgical detail against current atlases and senior guidance before using it in clinical practice.
 
-Also: **search** every region at once (<kbd>/</kbd> or Ctrl-K), links that open a given structure (`#parotid/facial_trunk`), a light/dark/automatic **theme**, a **quick guide** (<kbd>?</kbd>), and full **offline** use.
+Also: **search** every region at once (<kbd>/</kbd> or Ctrl-K), links that open a given structure (`#parotid/facial_trunk`), a light/dark/automatic **theme**, a **quick guide** (<kbd>?</kbd>) that can also send the link to a computer, and full **offline** use.
 
 ## Install it
 
