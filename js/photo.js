@@ -118,6 +118,7 @@
       for (const s of v.structures.values()) {
         if (!s.root.visible) continue;
         const copy = s.root.clone(true);
+        copy.children.filter((o) => !o.visible).forEach((o) => copy.remove(o));
         copy.traverse((o) => {
           if (!o.isMesh || !o.material) return;
           // Baked occlusion would darken twice: path tracing finds it by itself.

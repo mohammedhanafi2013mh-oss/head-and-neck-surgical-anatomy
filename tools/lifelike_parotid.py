@@ -19,8 +19,8 @@ SKIP = {"platysma", "facial_muscles", "auricle", "atlas", "stylopharyngeus", "te
 HW = 14  # voxels of distance kept on each side of a surface
 
 
-def read_meshes():
-    text = open(os.path.join(ROOT, "data", "parotid-meshes.js"), encoding="utf8").read()
+def read_meshes(name="parotid", right_only=True):
+    text = open(os.path.join(ROOT, "data", name + "-meshes.js"), encoding="utf8").read()
     packed = json.loads(text[text.index("{\"header\""):text.rindex("}") + 1])
     h, data = packed["header"], base64.b64decode(packed["data"])
     lo, hi = np.array(h["min"]), np.array(h["max"])
@@ -29,7 +29,7 @@ def read_meshes():
         v = (q.astype(np.float64) + 32768) * (hi - lo) / 65535 + lo
         t = np.frombuffer(data, "<u4" if m["indexType"] == "u32" else "<u2", m["indexCount"], m["indices"]).reshape(-1, 3)
         middle = (v[:, 0].min() + v[:, 0].max()) / 2
-        if middle < 4.9 or m["id"] in ("mandible", "atlas"):  # the right side
+        if not right_only or middle < 4.9 or m["id"] in ("mandible", "atlas"):  # the right side
             yield m["id"], v.astype(np.float32), t.astype(np.uint32)
 
 
@@ -178,7 +178,8 @@ def write(meshes):
                 'window.ANATOMY.meshes["parotid-lifelike"] = ' + json.dumps({"header": header, "data": base64.b64encode(data).decode()}) + ";\n")
 
 
-bpy.ops.wm.read_factory_settings(use_empty=True)
-source = list(read_meshes())
-write([fat(source), ear(source)])
-print("WRITTEN")
+if __name__ == "__main__":
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    source = list(read_meshes())
+    write([fat(source), ear(source)])
+    print("WRITTEN")

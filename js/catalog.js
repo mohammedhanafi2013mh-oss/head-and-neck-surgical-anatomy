@@ -66,7 +66,8 @@ window.ANATOMY.catalog = [
     group: "ear",
     blurb: "Ear canal to cochlea, the facial nerve and the mastoid",
     title: "Temporal bone & ear",
-    scripts: ["data/temporal-bone.js", "data/temporal-bone-meshes.js", "js/models/temporal-bone-model.js"]
+    scripts: ["data/temporal-bone.js", "data/temporal-bone-meshes.js", "data/temporal-bone-mastoid.js", "data/temporal-bone-ear.js", "js/models/temporal-bone-model.js"],
+    lifelike: true // the same shapes; only the colours and surfaces change
   },
   {
     id: "skull_base",

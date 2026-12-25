@@ -127,7 +127,7 @@
       for (const [id, s] of this.viewer.structures) {
         const kind = (model.look[id] || {}).kind || "muscle";
         s.root.traverse((o) => {
-          if (!o.isMesh) return;
+          if (!o.isMesh || ["start", "open", "deep"].includes(o.userData.only)) return; // slices show the spaces themselves
           this.bounds.union(o.geometry.boundingBox);
           list.push({ id, kind, layer: s.layer, source: o });
         });
