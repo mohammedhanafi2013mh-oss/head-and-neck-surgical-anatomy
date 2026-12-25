@@ -34,7 +34,7 @@
   ["upper", 5.0, 7.0, "f_ct", "Cricothyroid"], ["upper", 7.4, 21.6, "f_ebsln", "External branch of superior laryngeal nerve", 1], ["upper", 13.0, 17.6, "f_sta", "Superior thyroid artery"], ["upper", 13.8, 17.6, "f_stv", "Superior thyroid vein"],
   ["para", 0.8, 9.6, "f_ps", "Superior parathyroid", 1], ["para", 6.8, 9.6, "f_pi", "Inferior parathyroid", 1], ["para", 14.2, 20.4, "f_ita", "Inferior thyroid artery"],
   ["nerve", 1.0, 14.0, "f_rln", "Recurrent laryngeal nerve", 1], ["nerve", 5.8, 10.8, "f_cca2", "Common carotid artery"], ["nerve", 7.0, 10.8, "f_tr", "Trachea"], ["nerve", 9.0, 10.8, "f_ita", "Inferior thyroid artery"],
-  ["berry", 1.6, 12.8, "f_berry", "Berry's ligament"], ["berry", 2.6, 12.8, "f_rln2", "Recurrent laryngeal nerve", 1], ["berry", 13.6, 16.6, "f_itv", "Inferior thyroid veins"],
+  ["berry", 1.6, 7.0, "f_berry", "Berry's ligament"], ["berry", 2.6, 12.8, "f_rln2", "Recurrent laryngeal nerve", 1], ["berry", 13.6, 16.6, "f_itv", "Inferior thyroid veins"],
   ["other", 1.0, 3.0, "f_isth", "Isthmus"],
   ["risk", 2.0, 14, "f_rln", "Right recurrent laryngeal nerve", 1], ["risk", 2.6, 14, "f_rlnl", "Left recurrent laryngeal nerve", 1], ["risk", 6.6, 14, "f_ebsln", "External branch, superior laryngeal", 1], ["risk", 9.6, 14, "f_psl", "Superior parathyroid", 1], ["risk", 10.0, 14, "f_pil", "Inferior parathyroid", 1]
  ],

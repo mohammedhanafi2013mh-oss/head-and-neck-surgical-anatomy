@@ -24,10 +24,13 @@
     K.cuttable(halves[0]).plane([1, 0, 0], 0.02); K.cuttable(halves[1]).plane([-1, 0, 0], 0.02);
     const Yax = new T.Vector3(0, 1, 0), Zax = new T.Vector3(0, 0, 1);
     // side s: roll 0 to 1 turns the lobe forwards and over; upper pulls the upper pole down; out lifts it away
+    // roll 1 to 2: drawn further across the midline, so that Berry's ligament stretches out in view
     const move = (p, s, roll, upper, out, free = 1) => {
+      const tug = Math.max(0, roll - 1); roll = Math.min(1, roll);
       const l = s * p.x, w = ease((l - 0.35) / 0.75) * (1 - ease((l - 2.35) / 0.55)) * free, up = ease((p.y - 0.4) / 1.4) * (1 - ease((p.y - 2.3) / 0.8)) * w;
       if (upper) { p.x += s * 0.3 * upper * up; p.y -= 0.5 * upper * up; p.z += 0.25 * upper * up; }
       if (roll) { const c = new T.Vector3(s * 0.95, p.y, 0.5); K.turn(p, c, Yax, -s * 1.5 * roll * w); p.x -= s * 0.75 * roll * w; p.z += 0.35 * roll * w; }
+      if (tug) { p.x -= s * 0.62 * tug * w; p.z += 0.3 * tug * w; }
       if (out) { p.x += s * 1.5 * out; p.y += -3.5 * out * out; p.z += 9 * out; }
     };
     halves.forEach((h) => h.material.color.set(0xc2584a));
@@ -56,9 +59,9 @@
       const pa = (id) => where(meshes(id, s), () => true);
       twigs.push(K.tube([V(up).lerp(V(X([[2.5, -0.44, -0.42]])[0]), 0.5).toArray(), ...X([[2.2, 0.3, -1.0]]), pa("parathyroid_superior")], 0.05, 0.03, RED), K.tube([low, ...X([[2.0, -1.05, -0.95]]), pa("parathyroid_inferior")], 0.06, 0.03, RED));
     }
-    // Berry's ligament: three short bands from the trachea and cricoid to the back of the lobe
-    const BERRY = [-0.62, -0.38, -0.14].map((y) => ({ y, w: K.strand([[-1.0, y, -0.5], [-1.15, y, -0.8], [-1.4, y + 0.04, -1.3]], 0.1, 0.13, 0xe9dccb) }));
-    const berryAt = (y, u, roll) => { const e = new T.Vector3(-1.4, y + 0.04, -1.3); move(e, -1, roll, 0, 0); return new T.Vector3(-1.0, y, -0.5).lerp(e, u); };
+    // Berry's ligament: a sheet of short fibres from the trachea and cricoid to the back of the lobe
+    const BERRY = [-0.66, -0.58, -0.5, -0.41, -0.33, -0.25, -0.17, -0.08].map((y, i) => ({ y, w: K.strand([[-1.08, y, -0.55], [-1.05, y, -0.8], [-1.0, y + 0.04, -1.15]], 0.05 + 0.012 * (i % 3), 0.06 + 0.01 * (i % 2), [0xe4cfb6, 0xdcc0a6, 0xead9c4][i % 3], { side: T.DoubleSide }) }));
+    const berryAt = (y, u, roll) => { const e = new T.Vector3(-1.0, y + 0.04, -1.15); move(e, -1, roll, 0, 0); e.y += 0.05 * Math.sin(y * 31); e.z += 0.05 * Math.sin(y * 47); return new T.Vector3(-1.08, y + 0.03 * Math.sin(y * 23), -0.55).lerp(e, 0.44 + 0.56 * u); }; // from the surface of the cricoid
     BERRY.forEach((b) => { b.cut = K.cuttable(b.w.mesh); });
     const para = ["parathyroid_superior", "parathyroid_inferior"].flatMap((id) => [-1, 1].map((s) => [s, id, deform(meshes(id, s)[0], (p, r) => move(p, s, r, 0, 0))]));
 
@@ -81,7 +84,7 @@
       let scT = [0.05, ry, 2.5 + 0.25 * Math.sin(ry)], scD = [0.35, -0.75, 0.6], scS = during(t, M(1.3), M(7.6), 0.6);
       // the lobes
       const st = (s) => { // how far each step has gone on this side
-        if (s < 0) return { roll: 0.42 * ramp(t, E(0.3), E(2.8)) + 0.3 * ramp(t, A(-0.4), A(1.6)) + 0.28 * ramp(t, N(-0.4), N(1.4)), upper: ramp(t, U(0.5), U(4.5)) * (1 - 0.6 * ramp(t, A(-0.6), A(1))), out: ramp(t, O(4.0), O(5.8)), mtv: [E(5.2), E(6.6)], sta: [U(13.4), U(15.4)], stv: [U(16.6), U(18.6)], ita: [A(14.6), A(17.4)], itv: [B(13.8), B(15.4)], sweep: ramp(t, A(10.2), A(13.2)) };
+        if (s < 0) return { roll: 0.42 * ramp(t, E(0.3), E(2.8)) + 0.3 * ramp(t, A(-0.4), A(1.6)) + 0.28 * ramp(t, N(-0.4), N(1.4)) + ramp(t, B(-0.6), B(1.6)) * (1 - ramp(t, B(17.5), O(0.4))), upper: ramp(t, U(0.5), U(4.5)) * (1 - 0.6 * ramp(t, A(-0.6), A(1))), out: ramp(t, O(4.0), O(5.8)), mtv: [E(5.2), E(6.6)], sta: [U(13.4), U(15.4)], stv: [U(16.6), U(18.6)], ita: [A(14.6), A(17.4)], itv: [B(13.8), B(15.4)], sweep: ramp(t, A(10.2), A(13.2)) };
         return { roll: 0.9 * ramp(t, O(5.4), O(6.8)), upper: 0, out: ramp(t, O(8.4), O(10)), mtv: [O(6.0), O(6.5)], sta: [O(6.3), O(6.9)], stv: [O(6.5), O(7.1)], ita: [O(6.9), O(7.5)], itv: [O(7.2), O(7.8)], sweep: ramp(t, O(6.4), O(7.4)) };
       };
       const Q = { "-1": st(-1), 1: st(1) }; [-1, 1].forEach((s, i) => { const q = Q[s]; lobe[i](q.roll, q.upper, q.out); halves[i].userData.off = q.out > 0.97; halves[i].visible = q.out <= 0.97; });
@@ -97,7 +100,7 @@
       let cl = null; for (const s of [-1, 1]) for (const id of ["mtv", "sta", "stv", "ita", "itv"]) { const [a, b] = Q[s][id], w = Math.min(ramp(t, a - 0.7, a - 0.1), 1 - ramp(t, b + 0.1, b + 0.6)); if (w > 0.002) cl = [spot(s, id), w, t > a + 0.45, s]; }
       hold(clip, cl ? cl[0] : [0, 0, 0], cl ? [cl[3] * 0.75, -0.45, 0.8] : [0, 0, 1], cl && !cl[2] ? cl[1] : 0); clip.open(cl ? 0.5 * bite(t, 0.8) : 0);
       if (cl && cl[2]) { scT = cl[0]; scD = [cl[3] * 0.75, -0.45, 0.8]; scS = cl[1]; }
-      BERRY.forEach((b, i) => { const on = t > N(0) && t < O(4.4); b.w.mesh.visible = on; if (!on) return; const c = B(3.4 + i * 1.3), k = ramp(t, c, c + 0.5); b.w.bend((p, u) => p.copy(berryAt(b.y, u < 0.5 ? u * (1 - 0.35 * k) : 1 - (1 - u) * (1 - 0.35 * k), Q[-1].roll))); b.cut.ball(0, b.w.step(0.5, 0).toArray(), 0.12 * k); });
+      BERRY.forEach((b, i) => { const on = t > N(0) && t < O(4.4); b.w.mesh.visible = on; if (!on) return; const c = B(3.3 + i * 0.42), k = ramp(t, c, c + 0.5); b.w.bend((p, u) => p.copy(berryAt(b.y, u < 0.5 ? u * (1 - 0.45 * k) : 1 - (1 - u) * (1 - 0.3 * k), Q[-1].roll))); b.cut.ball(0, b.w.step(0.5, 0).toArray(), 0.08 * k); });
       scis.scale.setScalar(t > B(2) && t < B(7.4) ? 0.45 : 0.8);
       const be = during(t, B(2.4), B(7.0), 0.6), ber = berryAt(-0.62 + 0.48 * lin(t, B(3.2), B(6.2)), 0.5, Q[-1].roll).toArray(); if (be > 0) { scT = ber; scD = [-0.85, -0.3, 0.75]; scS = be; }
       const isA = during(t, O(0.6), O(3.6), 0.5), iy = mix(-0.95, 0.55, lin(t, O(1.0), O(3.2))); if (isA > 0) { scT = [0, iy, 2.4]; scD = [0.25, -0.8, 0.55]; scS = isA; }
@@ -111,7 +114,7 @@
       for (const id of ["f_"]) void id;
     }
     const pt = (s, id, d = 0, roll = 0, upper = 0) => { const w = S[s][id].w, p = w.step(w.at(S[s][id].at), d); S[s][id].go(p, { roll, upper, out: 0 }, 0); return p.toArray(); };
-    window.THYROID_PTS = { f_mtv: pt(-1, "mtv", 0, 0.42), f_berry: berryAt(-0.38, 0.4, 1).toArray(), f_sta: pt(-1, "sta", 0.25, 0.42, 1), f_stv: pt(-1, "stv", 0.5, 0.42, 1), f_ita: pt(-1, "ita", 0.5), f_itv: pt(-1, "itv", 0.5, 1),
+    window.THYROID_PTS = { f_mtv: pt(-1, "mtv", 0, 0.42), f_berry: berryAt(-0.25, 0.4, 2).toArray(), f_sta: pt(-1, "sta", 0.25, 0.42, 1), f_stv: pt(-1, "stv", 0.5, 0.42, 1), f_ita: pt(-1, "ita", 0.5), f_itv: pt(-1, "itv", -0.05, 2),
       f_ajv: where(meshes("ajv", -1), (p) => Math.abs(p.y + 2.5) < 0.3), f_ps: where(meshes("parathyroid_superior", -1), () => true), f_pi: where(meshes("parathyroid_inferior", -1), () => true), f_psl: where(meshes("parathyroid_superior", 1), () => true), f_pil: where(meshes("parathyroid_inferior", 1), () => true),
       f_rln: where(meshes("rln_right"), (p) => Math.abs(p.y + 1.7) < 0.25), f_rln2: where(meshes("rln_right"), (p) => Math.abs(p.y + 1.0) < 0.15), f_rlnl: where(meshes("rln_left"), (p) => Math.abs(p.y + 2.4) < 0.25), f_ebsln: where(meshes("ebsln"), (p) => p.x < 0 && Math.abs(p.y - 0.9) < 0.15), f_cca: where(meshes("cca"), (p) => p.x < -1.5 && Math.abs(p.y + 0.9) < 0.3), f_cca2: where(meshes("cca"), (p) => p.x < -1.2 && Math.abs(p.y + 1.9) < 0.3) };
     return { frame };
