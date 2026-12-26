@@ -66,7 +66,7 @@ https://mohammedhanafi2013mh-oss.github.io/head-and-neck-surgical-anatomy/privac
 - App icon, 512 × 512 PNG: `../../icons/icon-512.png`
 - Feature graphic, 1024 × 500 PNG: `feature-graphic.png`
 - Screenshots and feature graphic are made by `tools/store_shots.mjs`. Phone screenshots, 1080 × 1920 PNG: `screenshots/phone-*.png` (Play needs 2–8)
-- Tablet screenshots, 1600 × 2560 PNG (optional): `screenshots/tablet-*.png`
+- Tablet screenshots, 1440 × 2560 PNG (9:16, which Play asks for): `screenshots/tablet-*.png`
 
 ## Release notes (first release)
 

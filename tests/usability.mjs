@@ -360,7 +360,9 @@ await check("3D model", "Lifelike look: switches both ways, keeps the view, and 
   const seen = process.env.BROWSER_CHANNEL ? ids : ["thyroid", "skull_base"];
   for (const id of seen) {
     await p.evaluate((h) => { location.hash = "#" + h; }, id);
-    await p.waitForFunction((h) => document.querySelector("#region-select").value === h && document.querySelector("#viewer-loading").hidden && !window.ANATOMY.viewer.preparing, id, { timeout: 90000 });
+    await p.waitForFunction((h) => document.querySelector("#region-select").value === h && document.querySelector("#viewer-loading").hidden && !window.ANATOMY.viewer.preparing, id, { timeout: 90000 }).catch(async () => {
+      throw new Error(`${id} did not open: ${await p.evaluate(() => JSON.stringify([document.querySelector("#region-select").value, document.querySelector("#viewer-loading").textContent, document.querySelector("#viewer-loading").hidden, window.ANATOMY.viewer.preparing, window.ANATOMY.viewer.renderer.getContext().isContextLost()]))}`);
+    });
     await ready(p);
     const s = await p.evaluate(() => ({ on: window.ANATOMY.viewer.studio, button: !document.querySelector("#look-btn").hidden }));
     expect(s.on && s.button, `${id}: ${JSON.stringify(s)}`);

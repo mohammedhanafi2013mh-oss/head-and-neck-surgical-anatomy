@@ -1,11 +1,11 @@
 // Makes the Google Play pictures in packaging/play-store/: phone (1080 x 1920) and tablet
-// (1600 x 2560) screenshots of the running app under a short headline, and the feature graphic.
+// (1440 x 2560) screenshots of the running app under a short headline, and the feature graphic.
 //   node tools/store_shots.mjs [phone|tablet|feature] [numbers...]
 // Needs Playwright; BROWSER_CHANNEL=chrome uses the installed Chrome (and its graphics card).
 import fs from "node:fs"; import { createRequire } from "node:module"; import { pathToFileURL } from "node:url";
 const { chromium } = createRequire(process.cwd() + "/x.js")("playwright");
 const OUT = "packaging/play-store/", [KIND = "phone", ...ONLY] = process.argv.slice(2), tablet = KIND === "tablet";
-const [W, H] = tablet ? [1600, 2560] : [1080, 1920], VW = tablet ? 820 : 390, HEAD = tablet ? 380 : 300, PAD = tablet ? 90 : 60;
+const [W, H] = tablet ? [1440, 2560] : [1080, 1920], VW = tablet ? 820 : 390, HEAD = tablet ? 380 : 300, PAD = tablet ? 90 : 60;
 const scale = (W - 2 * PAD) / VW, VH = Math.floor((H - HEAD) / scale) + 1;
 const click = (p, s) => p.click(s, { timeout: 15000 }), wait = (p, ms) => p.waitForTimeout(ms);
 const life = async (p) => { await click(p, "#look-btn"); await p.waitForFunction(() => ANATOMY.viewer.studio && !ANATOMY.viewer.preparing && document.querySelector("#viewer-loading").hidden, null, { timeout: 40000 }); await wait(p, 500); };
