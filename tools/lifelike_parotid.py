@@ -19,8 +19,8 @@ SKIP = {"platysma", "facial_muscles", "auricle", "atlas", "stylopharyngeus", "te
 HW = 14  # voxels of distance kept on each side of a surface
 
 
-def read_meshes(name="parotid", right_only=True):
-    text = open(os.path.join(ROOT, "data", name + "-meshes.js"), encoding="utf8").read()
+def read_meshes(name="parotid", right_only=True, path=None):
+    text = open(path or os.path.join(ROOT, "data", name + "-meshes.js"), encoding="utf8").read()
     packed = json.loads(text[text.index("{\"header\""):text.rindex("}") + 1])
     h, data = packed["header"], base64.b64decode(packed["data"])
     lo, hi = np.array(h["min"]), np.array(h["max"])

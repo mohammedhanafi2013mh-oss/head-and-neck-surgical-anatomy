@@ -25,6 +25,7 @@
     // Skin (auricle, ear canal): soft sheen, fine pores, and a faint warm glow
     // in the shadows standing in for light scattered under the surface.
     lip: { color: 0xc9716a, roughness: 0.45, clearcoat: 0.35, clearcoatRoughness: 0.35, sheen: 0.3, sheenColor: 0xffc4bd },
+    face: { color: 0xc4998a, roughness: 0.6, clearcoat: 0.08, clearcoatRoughness: 0.55, sheen: 0.35, sheenColor: 0xffb89c },
     skin: { color: 0xe0ae94, roughness: 0.52, clearcoat: 0.12, clearcoatRoughness: 0.45, sheen: 0.8, sheenColor: 0xffc2ad, emissive: 0x3a1408 },
     // Thin glistening membrane (eardrum): pearly, with a sharp light reflex.
     membrane: { color: 0xd9d3cf, roughness: 0.2, clearcoat: 1, clearcoatRoughness: 0.06, sheen: 0.5, sheenColor: 0xf4eee8 }
@@ -37,7 +38,7 @@
   const LIFELIKE_TISSUE = {
     bone: { color: 0xcbbb9f, roughness: 0.62, clearcoat: 0.16, clearcoatRoughness: 0.45 },
     spongy: { color: 0xe2cfa8, roughness: 0.6, clearcoat: 0.3, clearcoatRoughness: 0.4 },
-    tooth: { color: 0xf3e8d0, roughness: 0.28, clearcoat: 0.7, clearcoatRoughness: 0.15 },
+    tooth: { color: 0xf8e6d0, roughness: 0.28, clearcoat: 0.7, clearcoatRoughness: 0.15 },
     muscle: { color: 0xa9483d, roughness: 0.5, clearcoat: 0.4, clearcoatRoughness: 0.36, sheen: 0.3, sheenColor: 0xffb0a0 },
     gland: { color: 0xd6ad7c, roughness: 0.52, clearcoat: 0.4, clearcoatRoughness: 0.35, sheen: 0.2, sheenColor: 0xffd6b8 },
     duct: { color: 0xdccbb0, roughness: 0.4, clearcoat: 0.5 },
@@ -46,11 +47,12 @@
     nerve: { color: 0xeadfba, roughness: 0.42, clearcoat: 0.5, clearcoatRoughness: 0.3, sheen: 0.2, sheenColor: 0xfff6dc },
     node: { color: 0xb08a72, roughness: 0.5, clearcoat: 0.4 },
     cartilage: { color: 0xdcb8a6, roughness: 0.5, clearcoat: 0.25 },
-    lip: { color: 0xb8625a, roughness: 0.5, clearcoat: 0.35, clearcoatRoughness: 0.35, sheen: 0.3, sheenColor: 0xffc4bd },
+    lip: { color: 0xa95a53, roughness: 0.5, clearcoat: 0.3, clearcoatRoughness: 0.35, sheen: 0.3, sheenColor: 0xffc4bd },
+    face: { color: 0xb48d7c, roughness: 0.56, clearcoat: 0.22, clearcoatRoughness: 0.42, sheen: 0.2, sheenColor: 0xffcdbd },
     skin: { color: 0xd3a68e, roughness: 0.55, clearcoat: 0.1, clearcoatRoughness: 0.5, sheen: 0.4, sheenColor: 0xffc2ad },
     fat: { color: 0xd9b469, roughness: 0.42, clearcoat: 0.6, clearcoatRoughness: 0.3, sheen: 0.2, sheenColor: 0xfff0c8 },
     mucosa: { color: 0xc97a72, roughness: 0.45, clearcoat: 0.7, clearcoatRoughness: 0.22, sheen: 0.25, sheenColor: 0xffc4bd },
-    tongue: { color: 0xc4746c, roughness: 0.55, clearcoat: 0.5, clearcoatRoughness: 0.35, sheen: 0.3, sheenColor: 0xffc4bd },
+    tongue: { color: 0xba625e, roughness: 0.55, clearcoat: 0.5, clearcoatRoughness: 0.35, sheen: 0.3, sheenColor: 0xffc4bd },
     tonsil: { color: 0xc06a62, roughness: 0.45, clearcoat: 0.65, clearcoatRoughness: 0.25 },
     thyroid: { color: 0x8c4636, roughness: 0.42, clearcoat: 0.65, clearcoatRoughness: 0.25 },
     parathyroid: { color: 0xb9813f, roughness: 0.42, clearcoat: 0.6, clearcoatRoughness: 0.25 },
@@ -179,6 +181,7 @@
         if (style.front) material.userData.front = material.transparent = true;
         if (style.inside) material.side = THREE.FrontSide; // a lining: seen from within only
         if (lifelike && lifelike.boneTone && kind === "bone") material.userData.tone.value = lifelike.boneTone;
+        if (lifelike && style.life) material.color.setHex(style.life); // its own lifelike colour
         if (style.drill) addDrill(material);
         const aoStrength = style.ao ?? AO_STRENGTH; // a structure deep inside others can ask for less
         if (m.ao !== undefined && aoStrength > 0) {
@@ -412,6 +415,7 @@
   // lighting). wrap is how far round it reaches (0 = hard plastic edge);
   // color is the tint of the scattered light, red where blood fills the tissue.
   const SCATTER = {
+    face: { wrap: 0.3, color: 0xff7a62 },
     skin: { wrap: 0.5, color: 0xff5a3c },
     fat: { wrap: 0.5, color: 0xffa040 },
     muscle: { wrap: 0.35, color: 0xff3a28 },
@@ -628,12 +632,36 @@
       c = mix(c, ${rgb(0xcfae80)}, smoothstep(0.42, 0.75, fbm(p * 0.9 + 4.0)) * 0.5);
       c = mix(c, ${rgb(0xc98d80)}, smoothstep(0.5, 0.8, fbm(p * 1.6 + 13.0)) * 0.3);
       wet = 0.6 + 0.4 * fbm(p * 1.5);` },
+    // Skin of the lower face: pores, uneven colour, redder towards the lips and
+    // a little darker where a beard would grow.
+    face: { strength: 0.0065, code: `
+      float f3 = 1.0 - smoothstep(0.006, 0.02, px), f2 = 1.0 - smoothstep(0.012, 0.04, px), f1 = 1.0 - smoothstep(0.03, 0.1, px);
+      vec3 q = p + (vnoise4(p * 5.0).xyz - 0.5) * 0.12;
+      vec3 k = cells(q * 21.0), l = cells(q * vec3(24.0, 31.0, 24.0) + (vnoise4(p * 40.0).xyz - 0.5) * 0.9);
+      float pore = (1.0 - smoothstep(0.06, 0.24, k.x)) * smoothstep(0.25, 0.7, k.z);
+      float line = (1.0 - smoothstep(0.0, 0.4, l.y)) * (0.4 + 0.6 * vnoise(p * 7.0));                    // the fine net of skin lines
+      vec2 m = vec2(p.x / 2.8, (p.y + 1.35) / 2.55);
+      float r = length(m), round = atan(m.x, m.y);                     // r is 1 at the edge of the mouth
+      float near = 1.0 - smoothstep(1.2, 1.5, r);
+      float crease = smoothstep(0.62, 0.9, vnoise(vec3(round * 22.0, r * 2.5, 2.0)));  // creases running out from the lips
+      h = -pore * 0.4 * f2 - line * 0.12 * f3 + (vnoise(p * 60.0) - 0.5) * 0.12 * f3 - crease * near * 0.4 * f1 + fbm(p * 9.0) * 0.45 * f1 + fbm(p * 1.8) * 0.8;
+      c *= 0.88 + 0.2 * fbm(p * 2.4) + 0.12 * (fbm(p * 13.0) - 0.5) * f1;
+      c = mix(c, ${rgb(0xa35a4c)}, smoothstep(0.42, 0.8, fbm(p * 0.9 + 3.0)) * 0.4 + near * 0.28);   // blood under the skin
+      c = mix(c, ${rgb(0xb0705f)}, smoothstep(0.5, 0.72, fbm(p * 4.6 + 11.0)) * 0.3);               // fine mottling
+      c = mix(c, ${rgb(0x99463f)}, vessels(p * 1.6, px * 1.6) * 0.16 * f1);
+      vec3 s = cells(vec3(p.x * 13.0 + p.y * 2.0, p.y * 8.0, p.z * 13.0) + 9.0);                     // shaved beard
+      float beard = smoothstep(1.15, 1.45, r) * smoothstep(0.35, 0.65, fbm(p * 0.8 + 30.0));
+      c = mix(c, ${rgb(0x4b3a36)}, (1.0 - smoothstep(0.05, 0.17, s.x)) * beard * 0.4 * f2 + beard * 0.1);
+      c *= 1.0 - pore * 0.18 * f2 - line * 0.04 * f3 - crease * near * 0.04;
+      wet = 0.3 + 1.3 * smoothstep(0.3, 0.75, fbm(p * 1.5 + 4.0)) * (0.8 + 0.4 * vnoise(p * 30.0));` },
     // Lips: fine creases running from the mouth outwards.
-    lip: { strength: 0.004, code: `
+    lip: { strength: 0.012, code: `
       float f2 = 1.0 - smoothstep(0.01, 0.04, px);
       h = fbm(vec3(atan(p.x, p.y + 1.4) * 26.0, length(p.xy + vec2(0.0, 1.4)) * 1.6, p.z)) * 0.8 * f2 + fbm(p * 3.0) * 0.4;
-      c *= 0.88 + 0.22 * fbm(p * 2.0);
-      wet = 0.7;` },
+      float edge = length(vec2(p.x / 2.8, (p.y + 1.35) / 2.55));
+      c *= 0.84 + 0.26 * fbm(p * 2.4) + 0.12 * h;
+      c = mix(c, ${rgb(0x8a3f3c)}, (1.0 - smoothstep(1.0, 1.12, edge)) * 0.35); // wetter and redder within
+      wet = 0.5 + 0.7 * fbm(p * 2.0);` },
     // Lining of the mouth and throat: wet, with vessels showing through.
     mucosa: { strength: 0.004, code: `
       float f2 = 1.0 - smoothstep(0.006, 0.02, px);
@@ -1045,7 +1073,7 @@
         for (const o of same.objects) { o.geometry.dispose(); o.material.dispose(); }
         Object.assign(same, item);
       }
-      if (this.extras.length) this.extraLayers = [{ id: "tissue", label: life.label || "Fat", defaultOn: true }];
+      if (this.extras.length && life.meshes) this.extraLayers = [{ id: "tissue", label: life.label || "Fat", defaultOn: true }];
     }
 
     setLayer(id, on) {
@@ -1143,6 +1171,9 @@
             this.fadedReady = true;
             this.preparing = this.preparing || "faded";
           }
+          // three.js draws see-through tissue one side at a time and leaves the
+          // material on a one-sided shader: ask for the right one again.
+          if (m.transparent !== opacity < 1) m.needsUpdate = true;
           m.transparent = opacity < 1;
           m.depthWrite = opacity >= 1;
           o.castShadow = opacity >= 1; // translucent and dimmed structures cast no shadow
@@ -1152,9 +1183,9 @@
         s.label.classList.toggle("is-active", highlighted && !danger);
         s.label.classList.toggle("is-danger", danger);
       }
-      // The fat would hide what is being pointed out.
+      // The fat would hide what is being pointed out, or asked for in a quiz.
       for (const x of this.extras) {
-        x.visible = x.userData.shown = !!this.layerVisible.tissue && !dimOthers && !this.dangerIds.size;
+        x.visible = x.userData.shown = !!this.layerVisible.tissue && !this.hideNames && !dimOthers && !this.dangerIds.size;
         x.castShadow = x.material.side !== THREE.FrontSide; // a lining would shut out the light
       }
       if (this.onRefresh) this.onRefresh();
