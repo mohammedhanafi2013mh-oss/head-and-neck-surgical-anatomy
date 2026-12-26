@@ -1,0 +1,36 @@
+{
+ "region": "temporal_bone", "title": "Cortical mastoidectomy", "subtitle": "Canal wall up, step by step", "scene": "scene.js",
+ "segments": [
+  {"id": "title", "gap": 1.2, "say": [[0.5, 3.36, ""]]},
+  {"id": "incise", "title": "Incision", "say": [[51.95, 59.8, "A postauricular incision, about one centimetre behind the crease, from the top of the auricle down to the mastoid tip."]]},
+  {"id": "retract", "title": "Expose the cortex", "gap": 0.2, "say": [[65.45, 69.95, "A musculoperiosteal flap is raised and the auricle is pushed forwards."]]},
+  {"id": "marks", "title": "Expose the cortex", "say": [[70.4, 80.15, "Landmarks: the spine of Henle, MacEwen's triangle, the temporal line and the mastoid tip."]]},
+  {"id": "saucer", "title": "Drill the cortex", "gap": 0.7, "say": [[81.7, 93.45, "Start at MacEwen's triangle, along the temporal line, parallel to the posterior canal wall."], [94.05, 98.4, "Keep the cavity wide and saucer shaped, not a deep hole."]]},
+  {"id": "limits", "title": "Tegmen and sigmoid sinus", "gap": 0.9, "say": [[99.95, 107.93, "Thin the bone over the middle fossa dura above and the sigmoid sinus behind."]]},
+  {"id": "antrum", "title": "Open the antrum", "gap": 1.6, "say": [[113.75, 119.05, "About one and a half centimetres deep, beneath MacEwen's triangle, the antrum opens."]]},
+  {"id": "canal", "title": "Lateral canal and incus", "say": [[128.65, 134.95, "On the medial wall: the smooth, hard bulge of the lateral semicircular canal."], [135.4, 141.36, "In front of it, the short process of the incus in the fossa incudis."], [141.78, 143.98, "The burr must never touch the incus."]]},
+  {"id": "nerve", "title": "Find the facial nerve", "say": [[145.5, 152.07, "The second genu lies below the lateral canal and medial to the short process of the incus."], [152.6, 160.71, "The mastoid segment runs down to the stylomastoid foramen."]]},
+  {"id": "diamond", "title": "Find the facial nerve", "gap": 1.0, "say": [[161.16, 165.59, "Thin the bone over it with a diamond burr and copious irrigation."]]},
+  {"id": "risk", "title": "Structures at risk", "gap": 1.5, "say": [[187.95, 200.37, ""], [200.95, 203.13, "For education only."]]}
+ ],
+ "camera": [
+  ["title", 0, -1.25, 1.35, 15.5, [-1.2, 0.2, -0.4]], ["title", 1, -1.6, 1.4, 14, [-1.2, 0.2, -0.7]],
+  ["incise", 0.3, -1.95, 1.45, 11.5, [-1.6, 0.2, -1.2]], ["incise", 1, -2.0, 1.45, 11, [-1.6, 0.1, -1.3]],
+  ["retract", 0.9, -1.85, 1.45, 10, [-1.5, 0.2, -1.2]], ["marks", 1, -1.78, 1.45, 8.6, [-1.4, 0.1, -1.2]],
+  ["saucer", 0.25, -1.72, 1.42, 8, [-1.3, 0.1, -1.3]], ["saucer", 1, -1.8, 1.4, 7.8, [-1.2, 0.1, -1.4]],
+  ["limits", 0.9, -1.65, 1.5, 7.2, [-1.0, 0.1, -1.4]], ["antrum", 0.9, -1.75, 1.42, 6, [-0.6, 0.3, -0.9]],
+  ["canal", 0.2, -1.8, 1.42, 4.9, [-0.2, 0.35, -0.5]], ["canal", 1, -1.88, 1.42, 4.7, [-0.1, 0.3, -0.4]],
+  ["nerve", 0.4, -1.82, 1.48, 5.3, [-0.1, -0.1, -0.4]], ["nerve", 1, -1.75, 1.5, 5.4, [-0.1, -0.3, -0.4]],
+  ["diamond", 0.6, -1.78, 1.45, 5.3, [-0.2, -0.2, -0.6]], ["risk", 0.2, -1.78, 1.45, 6.4, [-0.4, 0.0, -0.8]], ["risk", 1, -1.68, 1.42, 6.9, [-0.5, 0.0, -0.9]]
+ ],
+ "labels": [
+  ["marks", 1.7, 9.4, "f_henle", "Spine of Henle"], ["marks", 3.0, 9.4, "f_macewen", "MacEwen's triangle"], ["marks", 8.0, 9.6, "f_mastoid_tip", "Mastoid tip"],
+  ["limits", 1.2, 7.8, "f_tegmen", "Tegmen: middle fossa dura above", 1], ["limits", 3.4, 7.8, "sigmoid", "Sigmoid sinus", 1],
+  ["antrum", 4.4, 6.8, "antrum", "Antrum"],
+  ["canal", 2.4, 8.4, "f_lscc", "Lateral semicircular canal", 1], ["canal", 8.6, 14.8, "incus", "Incus", 1],
+  ["nerve", 0.8, 14.8, "facial_genu", "Facial nerve: second genu", 1], ["nerve", 8.6, 14.8, "f_smf", "Stylomastoid foramen"],
+  ["risk", 2.2, 15.4, "facial_mastoid", "Facial nerve", 1], ["risk", 3.3, 6.8, "f_lscc", "Lateral canal", 1], ["risk", 6.0, 15.4, "sigmoid", "Sigmoid sinus", 1], ["risk", 7.0, 15.4, "incus", "Incus", 1], ["risk", 7.9, 15.4, "chorda", "Chorda tympani", 1], ["risk", 9.3, 15.4, "f_tegmen", "Tegmen and dura", 1]
+ ],
+ "glow": [["sigmoid", "limits", 3.2, 8.4], ["labyrinth", "canal", 2.2, 8.4], ["incus", "canal", 8.4, 15.2], ["facial_nerve", "nerve", 0.6, 38.1], ["labyrinth", "risk", 3.1, 16.2], ["sigmoid", "risk", 5.8, 16.2], ["incus", "risk", 6.8, 16.2], ["chorda", "risk", 7.7, 16.2]],
+ "clear": [["canal", 1.6], ["diamond", 0.2], ["risk", 0.8], ["risk", 99]]
+}

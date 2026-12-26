@@ -1,0 +1,40 @@
+{
+ "region": "submandibular", "title": "Submandibular gland excision", "subtitle": "Step by step, right side", "scene": "scene.js", "kit": true,
+ "segments": [
+  {"id": "title", "gap": 1.3, "say": [[0.5, 2.4, ""]]},
+  {"id": "incise", "title": "Low crease incision", "say": [[23.23, 32.9, "A skin crease incision is marked at least three to four centimetres, about two finger breadths, below the lower border of the mandible, over the lower part of the gland."], [33.36, 37.8, "Placing it this low keeps it away from the marginal mandibular nerve."]]},
+  {"id": "flap", "title": "Platysma and the upper flap", "gap": 0.7, "say": [[39.32, 46.18, "Platysma is divided along the line of the incision, and the upper flap is raised in the plane just deep to it."], [46.68, 55.54, "The marginal mandibular nerve lies just deep to this plane, on the investing fascia, so the dissection does not go deeper than the fascia yet."]]},
+  {"id": "fascia", "title": "Hayes Martin manoeuvre", "gap": 0.7, "say": [[57.05, 60.84, "The investing fascia is incised over the lower part of the gland."], [61.31, 68.46, "The facial vein is found on the surface of the gland, ligated low, and reflected upwards together with the fascia."], [68.89, 71.1, "This is the Hayes Martin manoeuvre."], [71.49, 76.91, "The nerve, which lies superficial to the vein, is carried up safely with the flap."]]},
+  {"id": "artery", "title": "Facial artery", "gap": 0.7, "say": [[78.39, 89.03, "At the upper border of the gland, where the facial artery hooks over the mandible, the artery is ligated and divided, or dissected off the gland if it is to be preserved."], [89.51, 93.05, "The marginal mandibular nerve is kept in view throughout."]]},
+  {"id": "free", "title": "Digastric and mylohyoid", "gap": 0.7, "say": [[94.54, 104.61, "The lower part of the gland is freed from the digastric tendon, and the gland is freed forwards off mylohyoid, dividing the nerve to mylohyoid and its vessels."], [105.12, 112.04, "The free posterior border of mylohyoid is then retracted forwards, opening the deep part of the dissection."]]},
+  {"id": "lingual", "title": "Lingual nerve", "gap": 1.4, "say": [[113.58, 116.37, "The gland is pulled downwards and backwards."], [116.75, 121.96, "The lingual nerve appears as a V shape, drawn down by the submandibular ganglion."], [122.46, 128.94, "The branches of the ganglion are clipped and divided close to the gland, and the lingual nerve itself is preserved."]]},
+  {"id": "hypo", "title": "Hypoglossal nerve", "gap": 0.7, "say": [[130.47, 139.51, "The hypoglossal nerve lies lower down, on hyoglossus, below the duct and deep to the digastric tendon, with its accompanying veins."], [139.99, 148.04, "The dissection is kept on the capsule of the gland, and venous bleeding is controlled under direct vision, never by blind clamping."]]},
+  {"id": "duct", "title": "Duct and removal", "gap": 0.9, "say": [[149.56, 157.83, "The duct is followed forwards and ligated as far anteriorly as possible, especially when it contains stones, and then divided."], [158.36, 166.26, "The proximal facial artery is ligated where it emerges from deep to the posterior belly of digastric, and the gland is removed."]]},
+  {"id": "close", "title": "Close", "gap": 0.9, "say": [[166.69, 172.18, "Bleeding is checked, a drain is placed if needed, and the wound is closed in layers."]]},
+  {"id": "risk", "title": "Structures at risk", "gap": 1.5, "say": [[173.71, 182.41, ""], [182.94, 185.28, "For education only."]]}
+ ],
+ "camera": [
+  ["title", 0, -0.9, 2.05, 22.05, [0, -0.75, 0.2]], ["title", 1, -1.0, 2.15, 18.9, [-0.6, -1.15, 0.4]],
+  ["incise", 1, -1.1, 2.25, 15.23, [-0.6, -1.35, 0.4]], ["flap", 0.45, -1.1, 2.28, 13.12, [-0.4, -1.05, 0.4]], ["flap", 1, -1.1, 2.28, 12.18, [-0.6, -0.75, 0.4]],
+  ["fascia", 0.35, -1.12, 2.3, 10.92, [-0.4, -0.95, -0.1]], ["fascia", 1, -1.12, 2.3, 10.92, [-0.6, -0.65, 0]],
+  ["artery", 0.3, -1.05, 2.25, 9.03, [-0.6, -0.45, 0]], ["artery", 1, -1.05, 2.3, 9.66, [-0.5, -0.65, 0]],
+  ["free", 0.4, -1.12, 2.35, 10.08, [-0.2, -1.05, 0.2]], ["free", 1, -1.12, 2.4, 9.45, [0.1, -0.85, 0.2]],
+  ["lingual", 0.3, -1.12, 2.48, 7.98, [0.2, -0.55, 0]], ["lingual", 1, -1.12, 2.48, 7.56, [0.2, -0.55, 0]],
+  ["hypo", 0.3, -1.12, 2.42, 8.19, [0.4, -0.85, 0.1]], ["hypo", 1, -1.12, 2.42, 8.61, [0.3, -0.85, 0]],
+  ["duct", 0.3, -1.1, 2.42, 8.19, [0.5, -0.75, 0.5]], ["duct", 0.62, -1.15, 2.38, 9.45, [0, -0.85, -0.4]], ["duct", 1, -1.12, 2.35, 10.92, [0, -0.85, 0]],
+  ["close", 0.4, -1.1, 2.3, 12.6, [-0.4, -1.15, 0.2]], ["close", 1, -1.05, 2.2, 16.28, [-0.6, -1.35, 0.4]],
+  ["risk", 0.12, -1.12, 2.4, 10.08, [0.1, -0.65, 0]], ["risk", 1, -1.06, 2.38, 9.66, [0.1, -0.65, 0.1]]
+ ],
+ "labels": [
+  ["incise", 1.8, 14, "f_jaw", "Lower border of the mandible"], ["incise", 6.2, 14, "f_inc", "Skin crease incision"],
+  ["flap", 7.6, 16, "f_mmn", "Marginal mandibular nerve", 1], ["flap", 9.4, 16, "f_gland", "Submandibular gland, under the fascia"],
+  ["fascia", 4.8, 13, "f_vein", "Facial vein"], ["fascia", 14.2, 16.6, "f_mmn", "Marginal mandibular nerve", 1], ["fascia", 21.0, 21.9, "f_mmnup", "Marginal mandibular nerve", 1],
+  ["artery", 0.8, 9.4, "f_art", "Facial artery", 1], ["artery", 10.8, 15, "f_mmnup", "Marginal mandibular nerve", 1],
+  ["free", 1.4, 8, "f_dig", "Digastric tendon"], ["free", 6.6, 9.4, "f_nmh", "Nerve to mylohyoid"], ["free", 11, 17.6, "f_mylo", "Mylohyoid"],
+  ["lingual", 3.4, 16, "f_ling", "Lingual nerve", 1], ["lingual", 5.6, 15, "f_gang", "Submandibular ganglion"],
+  ["hypo", 0.8, 17.6, "f_hypo", "Hypoglossal nerve", 1], ["hypo", 4.2, 9.4, "f_duct", "Submandibular duct"], ["hypo", 5.6, 9.4, "f_dig2", "Digastric tendon"],
+  ["duct", 0.8, 4.6, "f_duct", "Submandibular duct"], ["duct", 9.0, 13.6, "f_art2", "Proximal facial artery"],
+  ["risk", 1.2, 11.6, "f_mmnup", "Marginal mandibular nerve", 1], ["risk", 3.6, 11.6, "f_ling2", "Lingual nerve", 1], ["risk", 5.2, 11.6, "f_hypo", "Hypoglossal nerve", 1], ["risk", 7.2, 11.6, "f_art2", "Facial artery", 1]
+ ],
+ "glow": [["mmn", "flap", 7.2, 16], ["vein", "fascia", 4.6, 8], ["mmn", "fascia", 14, 22], ["artery", "artery", 0.6, 5], ["mmn", "artery", 10.6, 15], ["nmh", "free", 6.4, 9], ["lingual", "lingual", 3.2, 17], ["ganglion", "lingual", 5.4, 12], ["hypo", "hypo", 0.6, 18], ["duct", "hypo", 4, 8], ["duct", "duct", 0.6, 5], ["artery", "duct", 8.8, 11.6], ["mmn", "risk", 1, 13], ["lingual", "risk", 3.4, 13], ["hypo", "risk", 5, 13], ["artery", "risk", 7, 13]]
+}

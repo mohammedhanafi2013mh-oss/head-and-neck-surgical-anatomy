@@ -1,0 +1,42 @@
+{
+ "region": "thyroid", "title": "Total thyroidectomy", "subtitle": "Step by step, right lobe first", "scene": "scene.js", "kit": true,
+ "segments": [
+  {"id": "title", "gap": 1.3, "say": [[0.5, 2.17, ""]]},
+  {"id": "incise", "title": "Collar incision", "say": [[27.73, 35.12, "A Kocher collar incision is made in, or close to, a skin crease, about two fingers' breadth above the sternal notch."]]},
+  {"id": "flaps", "title": "Subplatysmal flaps", "say": [[39.49, 46.41, "Platysma is divided, and flaps are raised deep to it, but superficial to the anterior jugular veins."], [46.93, 53.19, "The upper flap is raised to the notch of the thyroid cartilage, and the lower flap down to the sternal notch."]]},
+  {"id": "straps", "title": "Open the midline", "gap": 0.7, "say": [[54.74, 62.37, "The avascular midline raphe between the sternohyoid muscles is opened, from the thyroid cartilage down to the sternal notch."], [62.87, 67.99, "Sternothyroid is separated from the lobe, and the strap muscles are retracted laterally."]]},
+  {"id": "vein", "title": "Middle thyroid vein", "gap": 0.7, "say": [[73.58, 76.18, "The lobe is rolled forwards and medially."], [76.67, 82.43, "The middle thyroid vein is ligated, opening the space between the lobe and the carotid sheath."]]},
+  {"id": "upper", "title": "Upper pole", "gap": 0.7, "say": [[90.39, 96.58, "The upper pole is drawn downwards and laterally, opening the space between the gland and cricothyroid."], [97.1, 102.55, "Look for the external branch of the superior laryngeal nerve on the inferior constrictor."], [103.17, 112.19, "The superior thyroid artery and vein are ligated branch by branch on the capsule, rather than as a mass higher up, to protect this nerve."]]},
+  {"id": "para", "title": "Parathyroids", "gap": 0.7, "say": [[113.72, 119.66, "The superior parathyroid lies near the cricothyroid junction, behind the upper part of the lobe."], [120.2, 123.37, "The inferior parathyroid lies near the lower pole."], [123.93, 134.75, "Each is swept off the capsule together with its own blood supply, and the branches of the inferior thyroid artery are divided on the capsule, beyond the branches to the parathyroids."]]},
+  {"id": "nerve", "title": "Recurrent laryngeal nerve", "gap": 0.7, "say": [[136.27, 147.09, "The recurrent laryngeal nerve is found low down, in Simon's triangle, bounded by the common carotid artery, the trachea and oesophagus, and the inferior thyroid artery."], [159.46, 161.96, "It is traced upwards to the cricothyroid joint."]]},
+  {"id": "berry", "title": "Berry's ligament", "gap": 0.7, "say": [[163.49, 169.94, "With the nerve in view, Berry's ligament is divided under direct vision, with fine clips or ties."], [170.47, 176.75, "Energy devices and blind clamping are avoided here, because this is where most nerve injuries happen."], [177.27, 183.31, "The inferior thyroid veins are divided at the lower pole, and the lobe is lifted off the trachea."]]},
+  {"id": "other", "title": "Isthmus and the other side", "gap": 2.2, "say": [[184.88, 192.63, "The isthmus is divided off the trachea, including any pyramidal lobe, and the same steps are repeated on the other side."]]},
+  {"id": "close", "title": "Close", "gap": 0.7, "say": [[217.46, 225.15, "The strap muscles are closed loosely in the midline, so that a haematoma can come forwards, followed by platysma and skin."]]},
+  {"id": "risk", "title": "Structures at risk", "gap": 1.5, "say": [[226.7, 238.82, ""], [239.4, 241.69, "For education only."]]}
+ ],
+ "camera": [
+  ["title", 0, -0.12, 1.5, 25, [0, -1.6, 2]], ["title", 1, 0, 1.52, 21, [0, -2.2, 3]],
+  ["incise", 1, 0, 1.62, 17, [0, -2.8, 3.5]], ["flaps", 0.9, 0, 1.6, 16.5, [0, -1.6, 2.5]],
+  ["straps", 0.5, 0, 1.58, 14.5, [0, -1.4, 2]], ["straps", 1, -0.12, 1.58, 13, [-0.3, -0.8, 1.5]],
+  ["vein", 0.4, -0.45, 1.55, 10, [-1.4, -0.1, 0.6]], ["vein", 1, -0.5, 1.55, 9.2, [-1.6, 0, 0.4]],
+  ["upper", 0.2, -0.4, 1.5, 8.6, [-1.6, 1.3, 0.3]], ["upper", 1, -0.45, 1.52, 8.2, [-1.7, 1.3, 0.2]],
+  ["para", 0.15, -0.62, 1.55, 8.2, [-1.5, 0.1, 0]], ["para", 1, -0.62, 1.55, 8, [-1.5, -0.2, 0]],
+  ["nerve", 0.3, -0.6, 1.62, 9, [-1.4, -1.9, -0.2]], ["nerve", 1, -0.7, 1.6, 7.6, [-1.3, -1.2, -0.3]],
+  ["berry", 0.3, -0.72, 1.55, 6.4, [-1.1, -0.75, -0.1]], ["berry", 0.7, -0.45, 1.58, 8.5, [-0.9, -0.7, 0.4]], ["berry", 1, -0.3, 1.58, 11, [-0.6, -0.6, 0.8]],
+  ["other", 0.35, 0, 1.55, 12, [0, -0.6, 1]], ["other", 1, 0.1, 1.55, 12, [0.2, -0.6, 0.8]],
+  ["close", 0.15, 0, 1.58, 13, [0, -1.2, 1.5]], ["close", 1, 0, 1.6, 18, [0, -2.4, 3]],
+  ["risk", 0.12, -0.1, 1.58, 12.5, [0, -0.8, 0]], ["risk", 1, 0.1, 1.55, 11.5, [0, -0.6, 0]]
+ ],
+ "labels": [
+  ["flaps", 5.2, 13.6, "f_ajv", "Anterior jugular veins"], ["flaps", 8.8, 13.6, "f_notch", "Thyroid cartilage notch"],
+  ["straps", 2.6, 7.8, "f_raphe", "Midline raphe"], ["straps", 8.4, 13.4, "f_strap", "Strap muscles"], ["straps", 9.4, 13.4, "f_lobe", "Right lobe"],
+  ["vein", 3.4, 6.4, "f_mtv", "Middle thyroid vein"], ["vein", 7.6, 9.4, "f_cca", "Common carotid artery", 1],
+  ["upper", 5.0, 7.0, "f_ct", "Cricothyroid"], ["upper", 7.4, 21.6, "f_ebsln", "External branch of superior laryngeal nerve", 1], ["upper", 13.0, 17.6, "f_sta", "Superior thyroid artery"], ["upper", 13.8, 17.6, "f_stv", "Superior thyroid vein"],
+  ["para", 0.8, 9.6, "f_ps", "Superior parathyroid", 1], ["para", 6.8, 9.6, "f_pi", "Inferior parathyroid", 1], ["para", 14.2, 20.4, "f_ita", "Inferior thyroid artery"],
+  ["nerve", 1.0, 14.0, "f_rln", "Recurrent laryngeal nerve", 1], ["nerve", 5.8, 10.8, "f_cca2", "Common carotid artery"], ["nerve", 7.0, 10.8, "f_tr", "Trachea"], ["nerve", 9.0, 10.8, "f_ita", "Inferior thyroid artery"],
+  ["berry", 1.6, 7.0, "f_berry", "Berry's ligament"], ["berry", 2.6, 12.8, "f_rln2", "Recurrent laryngeal nerve", 1], ["berry", 13.6, 16.6, "f_itv", "Inferior thyroid veins"],
+  ["other", 1.0, 3.0, "f_isth", "Isthmus"],
+  ["risk", 2.0, 14, "f_rln", "Right recurrent laryngeal nerve", 1], ["risk", 2.6, 14, "f_rlnl", "Left recurrent laryngeal nerve", 1], ["risk", 6.6, 14, "f_ebsln", "External branch, superior laryngeal", 1], ["risk", 9.6, 14, "f_psl", "Superior parathyroid", 1], ["risk", 10.0, 14, "f_pil", "Inferior parathyroid", 1]
+ ],
+ "glow": [["ajv", "flaps", 4.8, 7.6], ["middle_thyroid_vein", "vein", 3.0, 5.4], ["ebsln", "upper", 7.2, 21.8], ["parathyroid_superior", "para", 0.6, 12], ["parathyroid_inferior", "para", 6.6, 12], ["rln_right", "nerve", 0.8, 15.4], ["rln_right", "berry", 0, 13], ["rln_right", "risk", 1.6, 15], ["rln_left", "risk", 2.2, 15], ["ebsln", "risk", 6.2, 15], ["parathyroid_superior", "risk", 9.2, 15], ["parathyroid_inferior", "risk", 9.6, 15]]
+}

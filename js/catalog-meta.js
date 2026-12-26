@@ -75,7 +75,7 @@ window.ANATOMY.meta = {
     "film": {
       "src": "films/total-thyroidectomy/film.mp4",
       "poster": "films/total-thyroidectomy/poster.jpg",
-      "length": "4 min",
+      "length": "3 min",
       "title": "Total thyroidectomy"
     }
   },
@@ -90,7 +90,7 @@ window.ANATOMY.meta = {
     "film": {
       "src": "films/total-laryngectomy/film.mp4",
       "poster": "films/total-laryngectomy/poster.jpg",
-      "length": "4 min",
+      "length": "3 min",
       "title": "Total laryngectomy"
     }
   },
@@ -114,7 +114,7 @@ window.ANATOMY.meta = {
     "film": {
       "src": "films/mastoidectomy/film.mp4",
       "poster": "films/mastoidectomy/poster.jpg",
-      "length": "3 min",
+      "length": "2 min",
       "title": "Cortical mastoidectomy (canal wall up)"
     }
   },
