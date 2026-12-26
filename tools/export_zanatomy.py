@@ -2833,6 +2833,7 @@ def under_tongue_tip(names, margin=0.0030):
         obj.data.update()
 
 
+# After exporting this region, run tools/lifelike_mouth.py: it replaces the tongue.
 def build_oral():
     build_palate()
     build_pharynx_muscles()

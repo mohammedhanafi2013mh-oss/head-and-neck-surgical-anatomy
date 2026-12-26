@@ -23,7 +23,7 @@ window.ANATOMY.catalog = [
     group: "face",
     blurb: "Tongue, floor of mouth, palate and tonsils, with the mouth open",
     title: "Oral cavity",
-    scripts: ["data/oral-cavity.js", "data/oral-cavity-meshes.js", "js/models/oral-cavity-model.js"]
+    scripts: ["data/oral-cavity.js", "data/oral-cavity-meshes.js", "data/oral-cavity-lining.js", "js/models/oral-cavity-model.js"]
   },
   {
     id: "parotid",

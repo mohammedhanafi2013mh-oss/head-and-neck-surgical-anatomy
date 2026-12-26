@@ -24,6 +24,7 @@
     space: { color: 0x7fb8e6, roughness: 0.85, clearcoat: 0 },
     // Skin (auricle, ear canal): soft sheen, fine pores, and a faint warm glow
     // in the shadows standing in for light scattered under the surface.
+    lip: { color: 0xc9716a, roughness: 0.45, clearcoat: 0.35, clearcoatRoughness: 0.35, sheen: 0.3, sheenColor: 0xffc4bd },
     skin: { color: 0xe0ae94, roughness: 0.52, clearcoat: 0.12, clearcoatRoughness: 0.45, sheen: 0.8, sheenColor: 0xffc2ad, emissive: 0x3a1408 },
     // Thin glistening membrane (eardrum): pearly, with a sharp light reflex.
     membrane: { color: 0xd9d3cf, roughness: 0.2, clearcoat: 1, clearcoatRoughness: 0.06, sheen: 0.5, sheenColor: 0xf4eee8 }
@@ -36,7 +37,7 @@
   const LIFELIKE_TISSUE = {
     bone: { color: 0xcbbb9f, roughness: 0.62, clearcoat: 0.16, clearcoatRoughness: 0.45 },
     spongy: { color: 0xe2cfa8, roughness: 0.6, clearcoat: 0.3, clearcoatRoughness: 0.4 },
-    tooth: { color: 0xe3dac6, roughness: 0.28, clearcoat: 0.7, clearcoatRoughness: 0.15 },
+    tooth: { color: 0xf3e8d0, roughness: 0.28, clearcoat: 0.7, clearcoatRoughness: 0.15 },
     muscle: { color: 0xa9483d, roughness: 0.5, clearcoat: 0.4, clearcoatRoughness: 0.36, sheen: 0.3, sheenColor: 0xffb0a0 },
     gland: { color: 0xd6ad7c, roughness: 0.52, clearcoat: 0.4, clearcoatRoughness: 0.35, sheen: 0.2, sheenColor: 0xffd6b8 },
     duct: { color: 0xdccbb0, roughness: 0.4, clearcoat: 0.5 },
@@ -45,6 +46,7 @@
     nerve: { color: 0xeadfba, roughness: 0.42, clearcoat: 0.5, clearcoatRoughness: 0.3, sheen: 0.2, sheenColor: 0xfff6dc },
     node: { color: 0xb08a72, roughness: 0.5, clearcoat: 0.4 },
     cartilage: { color: 0xdcb8a6, roughness: 0.5, clearcoat: 0.25 },
+    lip: { color: 0xb8625a, roughness: 0.5, clearcoat: 0.35, clearcoatRoughness: 0.35, sheen: 0.3, sheenColor: 0xffc4bd },
     skin: { color: 0xd3a68e, roughness: 0.55, clearcoat: 0.1, clearcoatRoughness: 0.5, sheen: 0.4, sheenColor: 0xffc2ad },
     fat: { color: 0xd9b469, roughness: 0.42, clearcoat: 0.6, clearcoatRoughness: 0.3, sheen: 0.2, sheenColor: 0xfff0c8 },
     mucosa: { color: 0xc97a72, roughness: 0.45, clearcoat: 0.7, clearcoatRoughness: 0.22, sheen: 0.25, sheenColor: 0xffc4bd },
@@ -62,7 +64,7 @@
 
   // Structures whose tissue is told apart only in the lifelike look, in every region.
   const LIFE_KIND = {};
-  const NAMED = [[/tooth/i, "tooth"], [/^cornea/i, "cornea"], [/^lens/i, "pupil"]]; // by the mesh's own name
+  const NAMED = [[/tooth|incisor|canine|premolar/i, "tooth"], [/^cornea/i, "cornea"], [/^lens/i, "pupil"]]; // by the mesh's own name
   const TENDON = {}; // how much of a muscle's ends is tendon: little where it ends in skin, lining or a midline raphe
   const each = (table, value, ids) => ids.split(" ").forEach((id) => { table[id] = value; });
   each(LIFE_KIND, "thyroid", "thyroid");
@@ -162,7 +164,8 @@
         geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
         const style = look[m.id] || { kind: "muscle" };
         // A lifelike-only tissue (LIFE_KIND) replaces the region's colour, which is a textbook one.
-        const life = lifelike && ((NAMED.find(([re]) => re.test(m.name)) || [])[1] || LIFE_KIND[m.id]), kind = life || style.kind;
+        const named = (NAMED.find(([re]) => re.test(m.name)) || [])[1];
+        const life = lifelike && (named || LIFE_KIND[m.id]), kind = life || style.kind;
         if (lifelike && kind === "node") { // bean-like, not perfect balls
           for (let i = 0; i < pos.length; i += 3) {
             const x = pos[i], y = pos[i + 1], z = pos[i + 2];
@@ -172,7 +175,9 @@
         geo.setIndex(new THREE.BufferAttribute(new Index(bin, m.indices, m.indexCount), 1));
         geo.computeVertexNormals();
         geo.computeBoundingBox();
-        const material = helpers.tissue(kind, (life && life !== "space") || (lifelike && kind === "duct" && !/^route_|(frontal|maxillary|sphenoid)_drainage/.test(m.id)) ? { ...style, color: undefined } : style);
+        const material = helpers.tissue(kind, (life && life !== "space") || (lifelike && kind === "duct" && !/^route_|(frontal|maxillary|sphenoid)_drainage/.test(m.id)) ? { ...style, color: undefined, ...(named === "tooth" && { opacity: 1 }) } : named === "tooth" ? { ...style, color: 0xf1ead9, opacity: 1 } : style); // teeth stay solid in a see-through jaw
+        if (style.front) material.userData.front = material.transparent = true;
+        if (style.inside) material.side = THREE.FrontSide; // a lining: seen from within only
         if (lifelike && lifelike.boneTone && kind === "bone") material.userData.tone.value = lifelike.boneTone;
         if (style.drill) addDrill(material);
         const aoStrength = style.ao ?? AO_STRENGTH; // a structure deep inside others can ask for less
@@ -192,7 +197,10 @@
         if (kind === "muscle") {
           helpers.setFiberDirection(mesh);
           if (lifelike) layFibres(mesh, { dir: ACROSS[m.id], straight: m.id in ACROSS, ...(TENDON[m.id] && { tendon: [TENDON[m.id], TENDON[m.id]] }), ...(lifelike.fibres && lifelike.fibres[m.id]) });
-        } else if (lifelike && ["gland", "tonsil"].includes(kind)) lobulate(mesh);
+        } else if (lifelike && ["gland", "tonsil"].includes(kind)) {
+          if (kind === "tonsil") mesh.userData.lumps = 0.045; // pitted by its crypts, not knobbly
+          lobulate(mesh);
+        }
           else if (kind === "brain") soften(mesh);
         if (!byId.has(m.id)) byId.set(m.id, []);
         byId.get(m.id).push(mesh);
@@ -346,7 +354,7 @@
       const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
       const l = height(x * 2.3, y * 2.3, z * 2.3) * 0.65 + height(x * 5 + 9, y * 5, z * 5) * 0.35;
       lump[i] = l;
-      const up = (l - 0.6) * 0.1;
+      const up = (l - 0.6) * (mesh.userData.lumps ?? 0.1);
       p.setXYZ(i, x + nrm.getX(i) * up, y + nrm.getY(i) * up, z + nrm.getZ(i) * up);
     }
     g.setAttribute("lump", new THREE.BufferAttribute(lump, 1));
@@ -408,6 +416,7 @@
     fat: { wrap: 0.5, color: 0xffa040 },
     muscle: { wrap: 0.35, color: 0xff3a28 },
     gland: { wrap: 0.4, color: 0xff7a48 },
+    lip: { wrap: 0.45, color: 0xff4a3c },
     mucosa: { wrap: 0.45, color: 0xff4a3c },
     cartilage: { wrap: 0.4, color: 0xffa080 },
     membrane: { wrap: 0.4, color: 0xffd6c8 },
@@ -619,6 +628,12 @@
       c = mix(c, ${rgb(0xcfae80)}, smoothstep(0.42, 0.75, fbm(p * 0.9 + 4.0)) * 0.5);
       c = mix(c, ${rgb(0xc98d80)}, smoothstep(0.5, 0.8, fbm(p * 1.6 + 13.0)) * 0.3);
       wet = 0.6 + 0.4 * fbm(p * 1.5);` },
+    // Lips: fine creases running from the mouth outwards.
+    lip: { strength: 0.004, code: `
+      float f2 = 1.0 - smoothstep(0.01, 0.04, px);
+      h = fbm(vec3(atan(p.x, p.y + 1.4) * 26.0, length(p.xy + vec2(0.0, 1.4)) * 1.6, p.z)) * 0.8 * f2 + fbm(p * 3.0) * 0.4;
+      c *= 0.88 + 0.22 * fbm(p * 2.0);
+      wet = 0.7;` },
     // Lining of the mouth and throat: wet, with vessels showing through.
     mucosa: { strength: 0.004, code: `
       float f2 = 1.0 - smoothstep(0.006, 0.02, px);
@@ -639,8 +654,8 @@
       wet = 0.6 + 0.5 * fbm(p * 2.6 + 7.0);` },
     tonsil: { strength: 0.012, code: `
       h = fbm(p * 9.0);
-      c *= 0.75 + 0.35 * vLump + 0.1 * fbm(p * 5.0);
-      c = mix(c, ${rgb(0x7d2a2c)}, (1.0 - vLump) * 0.5);
+      c *= 0.84 + 0.22 * vLump + 0.1 * fbm(p * 5.0);
+      c = mix(c, ${rgb(0x7d2a2c)}, (1.0 - vLump) * 0.3);
       wet = 0.9;` },
     // Fascia, ligament and membrane: white, glistening, faintly fibrous.
     fascia: { strength: 0.006, code: `
@@ -786,7 +801,7 @@
       this.layerVisible = {};
       this.focusIds = new Set();
       this.lifelike = false; // the look asked for; regions without one stay as they are
-      this.extras = []; // the fat of the lifelike look
+      this.extras = []; // tissue that is only scenery: fat, the lining of the mouth
       this.extraLayers = [];
       // Materials of the last region. Freed once the next one has drawn, so that it can
       // take over their compiled shaders instead of waiting seconds for new ones.
@@ -944,6 +959,7 @@
       this.setStudio(!!life);
       this.window = model.window || [];
       const built = model.build(THREE, helpers);
+      if (region.scenery) this.addLifelike(region.scenery, built); // in both looks
       if (life) this.addLifelike(life, built);
       this.setDrill();
       lifelike = null;
@@ -1029,7 +1045,7 @@
         for (const o of same.objects) { o.geometry.dispose(); o.material.dispose(); }
         Object.assign(same, item);
       }
-      if (this.extras.length) this.extraLayers = [{ id: "tissue", label: "Fat", defaultOn: true }];
+      if (this.extras.length) this.extraLayers = [{ id: "tissue", label: life.label || "Fat", defaultOn: true }];
     }
 
     setLayer(id, on) {
@@ -1138,8 +1154,8 @@
       }
       // The fat would hide what is being pointed out.
       for (const x of this.extras) {
-        x.visible = !!this.layerVisible.tissue && !dimOthers && !this.dangerIds.size;
-        x.castShadow = true;
+        x.visible = x.userData.shown = !!this.layerVisible.tissue && !dimOthers && !this.dangerIds.size;
+        x.castShadow = x.material.side !== THREE.FrontSide; // a lining would shut out the light
       }
       if (this.onRefresh) this.onRefresh();
     }
@@ -1271,6 +1287,16 @@
       if (this.studio) {
         const back = this.camera.position.clone().sub(this.target).normalize().negate();
         this.fill.position.copy(back.multiplyScalar(0.9)).addScaledVector(left, -1).addScaledVector(this.camera.up, 0.55).multiplyScalar(r);
+      }
+      // The skin of the face is there when looked at from in front, and fades as the
+      // model turns to the side or below, where it would cover what lies beneath.
+      const ahead = Math.sin(phi) * Math.cos(theta);
+      for (const x of this.extras) {
+        if (!x.material.userData.front) continue;
+        const o = THREE.MathUtils.smoothstep(ahead, 0.64, 0.8);
+        x.visible = x.userData.shown && o > 0.01;
+        x.material.opacity = o;
+        x.material.depthWrite = x.castShadow = o > 0.6;
       }
       if (placeOnly) return;
       this.renderer.render(this.scene, this.camera);
