@@ -416,6 +416,7 @@ window.ANATOMY.regions.thyroid = {
       id: "superior_thyroid_vein",
       name: "Superior thyroid veins",
       layer: "vein",
+      drawn: "redrawn",
       summary: "Run with the superior thyroid artery from the upper pole to the internal jugular vein (often via the common facial vein).",
       relations: ["Ligated with the upper pole vessels"],
       supply: {},

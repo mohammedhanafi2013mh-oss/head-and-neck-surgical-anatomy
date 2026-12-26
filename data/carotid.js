@@ -298,6 +298,7 @@ window.ANATOMY.regions.carotid = {
       id: "superior_thyroid_vein",
       name: "Superior thyroid vein",
       layer: "vein",
+      drawn: "redrawn",
       summary: "Runs with the superior thyroid artery into the internal jugular or common facial vein.",
       relations: [],
       supply: {},

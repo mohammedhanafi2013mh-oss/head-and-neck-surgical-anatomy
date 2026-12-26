@@ -256,7 +256,7 @@ window.ANATOMY.regions.deep_neck = {
       layer: "spaces",
       drawn: true,
       summary: "Between the tonsillar capsule and the superior constrictor, bounded by the anterior and posterior pillars.",
-      relations: ["Lateral to it, through the constrictor, lies the parapharyngeal space; the internal carotid lies about 2–2.5 cm posterolateral to the tonsil"],
+      relations: ["Lateral to it, through the constrictor, lies the parapharyngeal space; the internal carotid lies about 1.5–2.5 cm posterolateral to the tonsil"],
       supply: {},
       surgical: [
         "Quinsy (peritonsillar abscess): severe sore throat, trismus, 'hot potato' voice, drooling, the uvula pushed to the other side and a bulging soft palate above the tonsil.",

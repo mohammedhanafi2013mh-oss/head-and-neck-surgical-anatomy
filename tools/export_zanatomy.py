@@ -319,14 +319,13 @@ REGIONS = {
             "ijv": ["Internal jugular vein.l", "Internal jugular vein.r"],
             "brachiocephalic_veins": ["Left brachiocephalic vein", "Right brachiocephalic vein"],
             "ajv": ["Anterior jugular vein.l", "Anterior jugular vein.r"],
-            "superior_thyroid_vein": ["Superior thyroid vein.l", "Superior thyroid vein.r"],
             "vagus": ["Vagus nerve (X).l", "Vagus nerve (X).r"],
             "nodes_vi": ["Pretracheal nodes.l", "Pretracheal nodes.r", "Paratracheal cervical nodes",
                          "Thyroid nodes.l", "Thyroid nodes.r"],
             "nodes_lateral": ["Anterior inferior jugular nodes.l", "Anterior inferior jugular nodes.r",
                               "Inferior deep lateral cervical nodes.l", "Inferior deep lateral cervical nodes.r"],
         },
-        "curve_scale": {"vagus": 1.6, "ita": 1.4, "superior_thyroid_vein": 1.4, "cca": 1.0},
+        "curve_scale": {"vagus": 1.6, "ita": 1.4, "cca": 1.0},
         "bones": {"hyoid", "larynx", "trachea", "sternum", "clavicles", "vertebrae"},
         # (below, above) heights in metres; geometry outside is dropped.
         "clip": {"Trachea": (1.355, 9), "Oesophagus": (1.355, 9), "Vagus nerve (X).l": (1.345, 1.52),
@@ -340,7 +339,7 @@ REGIONS = {
                  "Internal carotid artery.l": (0, 1.535), "Internal carotid artery.r": (0, 1.535)},
         # Structures Z-Anatomy lacks, drawn as paths on its anatomy.
         "drawn": {"rln_right": 0.0012, "rln_left": 0.0012, "sln": 0.0010, "ebsln": 0.0008,
-                  "superior_thyroid_artery": 0.0013, "middle_thyroid_vein": 0.0013, "inferior_thyroid_veins": 0.0013},
+                  "superior_thyroid_artery": 0.0013, "superior_thyroid_vein": 0.00075, "middle_thyroid_vein": 0.0013, "inferior_thyroid_veins": 0.0013},
         "courses": {
             "rln_right": {"path": [("rln_right", 0)],
                           "points": {"loop": "start", "ita": ("nearest", "Inferior thyroid artery.r"), "entry": "end"}},
@@ -394,10 +393,9 @@ REGIONS = {
                     "Internal carotid artery.l", "Internal carotid artery.r"],
             "ita": ["Inferior thyroid artery.l", "Inferior thyroid artery.r"],
             "ijv": ["Internal jugular vein.l", "Internal jugular vein.r"],
-            "superior_thyroid_vein": ["Superior thyroid vein.l", "Superior thyroid vein.r"],
             "vagus": ["Vagus nerve (X).l", "Vagus nerve (X).r"],
         },
-        "curve_scale": {"vagus": 1.6, "ita": 1.4, "superior_thyroid_vein": 1.4, "cca": 1.0},
+        "curve_scale": {"vagus": 1.6, "ita": 1.4, "cca": 1.0},
         "bones": {"hyoid", "thyroid_cartilage", "cricoid", "arytenoids", "epiglottis", "trachea", "vertebrae"},
         # (below, above) heights in metres; geometry outside is dropped.
         # Drawn paths are clipped by their app id.
@@ -412,7 +410,7 @@ REGIONS = {
                  "rln_right": (1.43, 9), "rln_left": (1.43, 9)},
         "drawn": {"vocal_folds": 0.0017, "vestibular_folds": 0.0014,
                   "rln_right": 0.0010, "rln_left": 0.0010, "sln": 0.0009, "ebsln": 0.0007,
-                  "superior_thyroid_artery": 0.0012, "superior_laryngeal_artery": 0.0007},
+                  "superior_thyroid_artery": 0.0012, "superior_thyroid_vein": 0.00075, "superior_laryngeal_artery": 0.0007},
         "courses": {
             # Drawn paths: spline 0 is the right side, 1 the left.
             "sln": {"path": [("sln", 0)],
@@ -459,7 +457,6 @@ REGIONS = {
             "ascending_pharyngeal": ["Ascending pharyngeal artery.r"],
             "facial_vein": ["Facial vein.r"],
             "lingual_vein": ["Lingual vein.r"],
-            "superior_thyroid_vein": ["Superior thyroid vein.r"],
             "retromandibular": ["Retromandibular vein.r"],
             "ejv": ["External jugular vein.r"],
             # Z-Anatomy's loop of XII passes medial to the external carotid; keep its
@@ -473,7 +470,7 @@ REGIONS = {
             "nodes_iii": ["Anterior inferior jugular nodes.r"],
         },
         "curve_scale": {"vagus": 1.6, "hypoglossal": 1.6, "accessory": 1.6, "glossopharyngeal": 1.6, "sympathetic": 1.5,
-                        "lingual_vein": 1.4, "superior_thyroid_vein": 1.4, "facial_vein": 1.2, "ascending_pharyngeal": 1.4},
+                        "lingual_vein": 1.4, "facial_vein": 1.2, "ascending_pharyngeal": 1.4},
         "bones": {"mandible", "temporal", "hyoid", "larynx", "vertebrae"},
         # (below, above) heights in metres; geometry outside is dropped.
         "clip": {"Right common carotid artery": (1.43, 9), "Internal carotid artery.r": (0, 1.565),
@@ -514,7 +511,7 @@ REGIONS = {
                                                    "pole": "end"}},
         },
         "drawn": {"ijv": 0.0055, "vagus": 0.0012, "hypoglossal": 0.0010, "facial_vein": 0.0022,
-                  "lingual_artery": 0.0011, "ansa_cervicalis": 0.0006, "superior_thyroid_artery": 0.0012,
+                  "lingual_artery": 0.0011, "ansa_cervicalis": 0.0006, "superior_thyroid_artery": 0.0012, "superior_thyroid_vein": 0.00075,
                   "superior_laryngeal_artery": 0.0007, "sln": 0.0009, "ebsln": 0.0007},
     },
     "skull_base": {
@@ -1659,6 +1656,19 @@ def drawn_superior_thyroid_artery(L):
     return out
 
 
+def drawn_superior_thyroid_vein(L):
+    """From the upper pole, up beside the artery, to the front of the internal jugular vein.
+    (Z-Anatomy's own starts free, lateral to the jugular, and ends low on the lobe.)"""
+    out = []
+    for sx in SIDES:
+        pole, ijv = L.upper_pole(sx), L.ijv["l" if sx > 0 else "r"]
+        z = pole.z + 0.017
+        target = Vector((along_z(ijv, z, 0), along_z(ijv, z, 1), z))
+        out.append([pole, pole + Vector((sx * -0.001, -0.002, 0.003)), pole + Vector((0, -0.002, 0.0085)),
+                    (pole + target) / 2 + Vector((sx * -0.001, -0.003, 0.005)), target])
+    return out
+
+
 def drawn_middle_thyroid_vein(L):
     """From the lateral surface of each lobe straight out to the internal jugular vein."""
     out = []
@@ -1804,7 +1814,7 @@ DRAWN = {"phrenic": drawn_phrenic, "thoracic_duct": drawn_thoracic_duct,
          "great_auricular": drawn_great_auricular,
          "rln_right": drawn_rln_right, "rln_left": drawn_rln_left, "sln": drawn_sln, "ebsln": drawn_ebsln,
          "superior_thyroid_artery": drawn_superior_thyroid_artery,
-         "middle_thyroid_vein": drawn_middle_thyroid_vein, "inferior_thyroid_veins": drawn_inferior_thyroid_veins,
+         "superior_thyroid_vein": drawn_superior_thyroid_vein, "middle_thyroid_vein": drawn_middle_thyroid_vein, "inferior_thyroid_veins": drawn_inferior_thyroid_veins,
          "vocal_folds": drawn_vocal_folds, "vestibular_folds": drawn_vestibular_folds,
          "superior_laryngeal_artery": drawn_superior_laryngeal_artery,
          "lingual_artery": drawn_lingual_artery, "ansa_cervicalis": drawn_ansa_cervicalis,

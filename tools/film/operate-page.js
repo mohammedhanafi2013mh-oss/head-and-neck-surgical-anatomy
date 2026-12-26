@@ -35,6 +35,10 @@
       d.globalAlpha = S.k; d.lineWidth = 2; d.strokeStyle = "rgba(255,255,255,.35)"; d.beginPath(); d.roundRect(N.x, N.y, N.w, N.h, 20 * S.k); d.stroke(); text("Where the endoscope is", N.x + 20, N.y + 28, 24, 600, "rgba(255,255,255,.8)", S.k);
       d.globalAlpha = S.k; d.beginPath(); d.arc(C.x, C.y, C.r + 6, 0, 7); d.fillStyle = "#000"; d.fill(); d.save(); d.beginPath(); d.arc(C.x, C.y, C.r, 0, 7); d.clip(); d.drawImage(S.canvas, C.x - C.r, C.y - C.r, C.r * 2, C.r * 2); d.restore(); d.globalAlpha = 1; if (S.lens) text(S.lens, W - 180, 60, 28, 600, "rgba(255,255,255,.75)", S.k);
     }
+    if (window.FILM_CLEAN) { // a poster: the picture alone, without words; an endoscope view fills it
+      if (S.k > 0.5) d.drawImage(S.canvas, 0, S.canvas.height * (1 - H / W) / 2, S.canvas.width, S.canvas.height * H / W, 0, 0, W, H);
+      return out.toDataURL("image/jpeg", 0.9);
+    }
     // labels, each pushed clear of the ones above it
     const L = film.labels.filter((l) => t > l.a && t < l.b).map((l) => {
       if (S.points && S.points[l.who]) { const [x, y] = S.project(S.points[l.who]); return { ...l, scope: true, x: C.x + x * C.r, y: C.y - y * C.r, al: ease((t - l.a) / 0.4) * ease((l.b - t) / 0.4) * ease((0.97 - Math.hypot(x, y)) / 0.08) }; }
