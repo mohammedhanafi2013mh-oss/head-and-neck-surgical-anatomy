@@ -360,6 +360,8 @@ data/scans/                    CT and MRI slice sprite sheets and manifest (gene
 tools/export_vhp_scans.py      exports the Visible Human scans for the app
 tools/film/                    makes the narrated films (films/<name>/)
 tools/export_zanatomy.py       exports each region's meshes from the Z-Anatomy Blender file
+tools/lifelike_mouth.py        the open mouth: tongue, lining, lips and face skin; run it again after exporting the oral cavity (Blender 5.3)
+tools/store_shots.mjs          the Google Play pictures, from the running app
 tools/lifelike_parotid.py      fat and a joined ear for the parotid's Lifelike look (Blender 5.3)
 js/figures.js                  inline SVG diagrams
 js/app.js                      UI: tabs, cards, walkthrough, quiz, search, theme, guide, offline

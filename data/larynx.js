@@ -535,6 +535,7 @@ window.ANATOMY.regions.larynx = {
       id: "superior_thyroid_vein",
       name: "Superior thyroid veins",
       layer: "vein",
+      drawn: "redrawn",
       summary: "Drain the upper thyroid and, through the superior laryngeal veins, the supraglottis to the internal jugular vein.",
       relations: [],
       supply: {},

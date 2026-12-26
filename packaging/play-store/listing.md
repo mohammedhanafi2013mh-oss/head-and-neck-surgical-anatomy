@@ -8,7 +8,7 @@ Head & Neck Surgical Anatomy
 
 ## Short description (max 80 characters)
 
-3D head and neck anatomy for ENT surgery: trace nerves, step through operations
+3D head and neck anatomy for ENT surgery, with step-by-step operation films
 
 ## Full description (max 4000 characters)
 
@@ -18,10 +18,14 @@ FIFTEEN REGIONS
 Face and facial nerve · oral cavity (mouth open, with the palate, tonsillar pillars and tonsils) · submandibular triangle · parotid · lateral neck · thyroid and central neck · larynx · carotid triangle · deep neck spaces · skull base · infratemporal fossa · pterygopalatine fossa · orbit · nose and paranasal sinuses · temporal bone and ear.
 
 EXPLORE IN 3D
+• Two looks: clear textbook colours, or lifelike tissue on a dark background.
 • Rotate, zoom and switch layers (bone, muscles, glands, nerves, arteries, veins, lymph nodes) on accurate models, both sides.
 • Tap any structure for its relations, supply, surgical relevance, danger points, variations and references.
 • Names of other structures in the notes are links: tap to see them together on the model.
 • Trace nerves and vessels along their course: the facial nerve through the temporal bone and parotid, the recurrent laryngeal nerves, the accessory nerve, the lingual nerve and more.
+
+SURGERY FILMS
+Seven narrated films show the operation being done, from the incision to closure: mastoidectomy, sinus surgery (FESS), thyroidectomy, superficial parotidectomy, submandibular gland excision, neck dissection and total laryngectomy.
 
 SURGICAL WALKTHROUGHS
 Sixteen operations step by step, including parotidectomy, thyroidectomy, neck dissection, laryngectomy, carotid endarterectomy, FESS, the endoscopic approach to the pituitary, glossectomy, ranula excision and cortical mastoidectomy. Incisions are drawn on the model, and the structures at risk in each operation are highlighted with what injuring them causes. The mastoidectomy drills the bone away step by step, down to the antrum and facial nerve.
@@ -37,7 +41,7 @@ CROSS-SECTIONS
 Slice the model in any plane and compare with real CT and MRI of the Visible Human, labelled from the registered model.
 
 ALSO
-Original diagrams for every region · search across all regions · bookmarks and recently viewed · light and dark themes · works offline (the narrated surgical films stream from the website and need an internet connection) · no account, adverts or tracking.
+Original diagrams for every region · search across all regions · bookmarks and recently viewed · light and dark themes · works offline (the films need an internet connection) · no account, adverts or tracking.
 
 For education only. Check every surgical detail against current atlases and senior guidance before using it in clinical practice.
 
@@ -61,8 +65,8 @@ https://mohammedhanafi2013mh-oss.github.io/head-and-neck-surgical-anatomy/privac
 
 - App icon, 512 × 512 PNG: `../../icons/icon-512.png`
 - Feature graphic, 1024 × 500 PNG: `feature-graphic.png`
-- Phone screenshots, 1080 × 1920 PNG: `screenshots/phone-*.png` (Play needs 2–8)
-- Tablet screenshots, 1600 × 2560 PNG (optional): `screenshots/tablet-*.png`
+- Screenshots and feature graphic are made by `tools/store_shots.mjs`. Phone screenshots, 1080 × 1920 PNG: `screenshots/phone-*.png` (Play needs 2–8)
+- Tablet screenshots, 1440 × 2560 PNG (9:16, which Play asks for): `screenshots/tablet-*.png`
 
 ## Release notes (first release)
 

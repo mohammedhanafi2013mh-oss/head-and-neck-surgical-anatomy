@@ -1,6 +1,6 @@
 // Films an operation as it happens on the model: opens the app, loads the film's
 // scene.js, and draws every frame (field, instruments, labels, subtitles) in the page.
-//   node tools/film/operate.mjs <film dir> <work dir> [--stills 1.5,20,...] [--workers 3]
+//   node tools/film/operate.mjs <film dir> <work dir> [--stills 1.5,20,... [--clean]] [--workers 3]
 // timeline.json gives the narration (pieces of one recording, <film dir>/voice.mp3),
 // the camera, the labels and the glow. Needs Playwright and ffmpeg.
 // Run it from the repository; it opens index.html there, or the address in APP_URL.
@@ -51,6 +51,7 @@ if (A.includes("--sound")) { narrate(`${WORK}/narration.wav`); process.exit(0); 
 const b = await chromium.launch({ channel: process.env.BROWSER_CHANNEL || undefined, args: ["--ignore-gpu-blocklist"] });
 if (opt("--stills")) {
   const p = await open(b); let i = 0; fs.mkdirSync(`${WORK}/stills`, { recursive: true });
+  if (A.includes("--clean")) await p.evaluate(() => { window.FILM_CLEAN = true; });
   for (const x of opt("--stills").split(",").map(Number)) await shot(p, x, `${WORK}/stills/${String(i++).padStart(2, "0")}.jpg`);
   if (opt("--ask")) console.log(JSON.stringify(await p.evaluate(opt("--ask"))));
 } else {
