@@ -43,7 +43,9 @@ const shots = [];
 const GL = process.env.BROWSER_CHANNEL ? ["--ignore-gpu-blocklist"] : ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"];
 const browser = await chromium.launch({ args: GL, channel: process.env.BROWSER_CHANNEL || undefined });
 
+// ONLY="Case of the day" runs that area alone, while working on it.
 async function check(area, name, fn) {
+  if (process.env.ONLY && process.env.ONLY !== area) return;
   const t0 = Date.now();
   try {
     const detail = await fn();
@@ -78,6 +80,7 @@ const state = (page) => page.evaluate(() => ({ hash: location.hash, region: docu
 // ---------- desktop ----------
 console.log(`Testing ${BASE}`);
 const { ctx, page } = await newPage();
+if (process.env.ONLY) await page.goto(BASE, NAV);
 
 await check("Home", "The app opens on the home screen, with a card for every region and the films", async () => {
   const t0 = Date.now();
@@ -150,6 +153,9 @@ await check("Regions", `All ${regions.length} regions load, each under ${REGION_
     await page.waitForFunction((id) => location.hash.startsWith("#" + id) && document.querySelector("#viewer-loading").hidden, r, { timeout: 60000 });
     const n = await page.evaluate(() => window.ANATOMY.viewer.structures.size);
     expect(n > 10, `${r}: only ${n} structures`);
+    const missing = await page.evaluate((id) => window.ANATOMY.cases.filter((c) => c.region === id)
+      .flatMap((c) => c.steps.flatMap((s) => (s.find ? [s.find, ...(s.also || []), ...(s.hide || [])] : [])).filter((x) => !window.ANATOMY.viewer.structures.has(x)).map((x) => `${c.id}: ${x}`)), r);
+    expect(!missing.length, `cases ask for structures that are not in the model: ${missing.join(", ")}`);
     times.push([r, Date.now() - t0]);
   }
   const slow = times.filter(([, ms]) => ms > REGION_BUDGET);
@@ -653,6 +659,119 @@ await check("Stability", "No script errors during the desktop session", async ()
   expect(!page.errors.length, page.errors.slice(0, 3).join(" | "));
 });
 await ctx.close();
+
+// ---------- case of the day ----------
+// The date is fixed, so the case is always the same one: the third, "two-am".
+const CASE_DAY = "2027-01-02T09:00:00";
+await check("Case of the day", "Every case links to its region: one right answer, sources", async () => {
+  const c = await newPage();
+  await c.page.goto(BASE, NAV);
+  const bad = await c.page.evaluate(async () => {
+    const A = window.ANATOMY, out = [];
+    const data = [...new Set(A.cases.map((x) => x.region))].map((r) => A.catalog.find((e) => e.id === r).scripts[0]);
+    for (const src of data) await new Promise((ok, no) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = no; document.body.append(s); });
+    for (const x of A.cases) {
+      const r = A.regions[x.region];
+      if (x.steps.length !== 3) out.push(`${x.id}: ${x.steps.length} steps`);
+      for (const s of x.steps) {
+        if (s.options && s.options.filter((o) => o.ok).length !== 1) out.push(`${x.id}: "${s.ask}" needs one right answer`);
+      }
+      if (!r.structures.some((s) => s.id === x.after.see)) out.push(`${x.id}: no structure ${x.after.see}`);
+      x.after.refs.forEach((k) => k in r.references || k.length > 40 || out.push(`${x.id}: no reference ${k}`));
+    }
+    return out;
+  });
+  const n = await c.page.evaluate(() => window.ANATOMY.cases.length);
+  await c.ctx.close();
+  expect(!bad.length, bad.join("; "));
+  return `${n} cases`;
+});
+await check("Case of the day", "On a phone: solved from the home screen with taps on the model, and remembered", async () => {
+  const c = await newPage({ ...devices["Pixel 7"], browserName: undefined, defaultBrowserType: undefined });
+  const p = c.page;
+  await p.clock.setFixedTime(new Date(CASE_DAY));
+  await p.goto(BASE, NAV);
+  await p.waitForSelector(".case-today");
+  await shot(p, "08-case-home.png", "Phone: the case of the day on the home screen");
+  await p.tap(".case-today > a");
+  await ready(p);
+  await p.waitForSelector("[data-case-opt]");
+  expect((await p.evaluate(() => location.hash)) === "#case/two-am", "the address does not name the case");
+  const answer = (i, ok) => p.evaluate(([i, ok]) => window.ANATOMY.cases.find((x) => x.id === "two-am").steps[i].options.findIndex((o) => !!o.ok === ok), [i, ok]);
+  await p.tap(`[data-case-opt="${await answer(0, false)}"]`);
+  await p.waitForSelector(".case-why.wrong");
+  await p.tap("[data-case-next]");
+  expect(await p.evaluate(() => window.ANATOMY.viewer.hideNames), "names are shown while asking");
+  // A real tap on the muscle, where the model shows it.
+  const at = await p.evaluate(() => {
+    const v = window.ANATOMY.viewer, q = v.renderer.domElement.getBoundingClientRect();
+    v.render(true);
+    v.camera.updateMatrixWorld();
+    for (let i = 0; i < 900; i++) {
+      const x = q.left + q.width * ((i % 30) + 0.5) / 30, y = q.top + q.height * (Math.floor(i / 30) + 0.5) / 30;
+      if (document.elementFromPoint(x, y) === v.renderer.domElement && v.pick(x, y) === "sternohyoid") return [x, y];
+    }
+  });
+  expect(at, "the muscle cannot be tapped");
+  await p.touchscreen.tap(...at);
+  await p.waitForSelector(".case-why.correct");
+  await p.tap("[data-case-next]");
+  await p.tap(`[data-case-opt="${await answer(2, true)}"]`);
+  await p.tap("[data-case-next]");
+  await p.waitForSelector(".case-pearl");
+  expect((await p.getAttribute(".case-result .stars", "aria-label")) === "2 of 3 stars", "wrong score");
+  expect((await p.$$("#panel-body .case-past li")).length === 2, "the two earlier cases are not offered");
+  expect(!(await p.$(".reminder")), "the website offers a reminder it cannot give");
+  await shot(p, "09-case-end.png", "Phone: how the case ended");
+  await p.tap("[data-case-see]");
+  await p.waitForSelector("#panel-body [data-back]");
+  await p.tap("#case-return");
+  await p.waitForSelector(".case-pearl");
+  await p.tap("[data-case-leave]");
+  await p.waitForSelector(".case-today.done");
+  await p.clock.setFixedTime(new Date("2027-01-03T09:00:00"));
+  await p.reload(NAV);
+  await p.waitForSelector(".case-today:not(.done) .case-streak");
+  await c.ctx.close();
+  expect(!p.errors.length, p.errors.join(" | "));
+});
+await check("Case of the day", "In the Android app a reminder can be set, skips a solved day, and opens its case", async () => {
+  const c = await newPage({ ...devices["Pixel 7"], browserName: undefined, defaultBrowserType: undefined });
+  const p = c.page;
+  await p.clock.setFixedTime(new Date(CASE_DAY));
+  await p.addInitScript(() => { // stands in for the native side of @capacitor/local-notifications
+    window.pending = [];
+    window.allow = "denied";
+    window.Capacitor = { Plugins: { App: { addListener() {}, minimizeApp() {} }, LocalNotifications: {
+      addListener: (name, f) => { window.tapped = f; },
+      getPending: async () => ({ notifications: window.pending }),
+      cancel: async ({ notifications: n }) => { window.pending = window.pending.filter((x) => !n.some((y) => y.id === x.id)); },
+      schedule: async ({ notifications: n }) => { window.pending.push(...JSON.parse(JSON.stringify(n))); },
+      checkPermissions: async () => ({ display: window.allow }), requestPermissions: async () => ({ display: window.allow })
+    } } };
+  });
+  await p.goto(BASE, NAV);
+  await p.tap("#help-open");
+  await p.tap(".reminder [type=checkbox]");
+  await p.waitForFunction(() => /blocking/.test(document.querySelector(".reminder [role=status]").textContent));
+  expect(!(await p.isChecked(".reminder [type=checkbox]")), "still ticked after the phone refused");
+  await p.evaluate(() => { window.allow = "granted"; });
+  await p.fill(".reminder [type=time]", "18:30");
+  await p.tap(".reminder [type=checkbox]");
+  await p.waitForFunction(() => window.pending.length === 14);
+  const list = await p.evaluate(() => window.pending.map((n) => ({ ...n, local: new Date(n.schedule.at).toString().slice(0, 21), hook: window.ANATOMY.cases.find((x) => x.id === n.extra.case).hook })));
+  expect(/Jan 02 2027 18:30/.test(list[0].local) && list[0].extra.case === "two-am", `first: ${list[0].local} ${list[0].extra.case}`);
+  expect(list.every((n) => n.body === n.hook) && new Set(list.map((n) => n.extra.case)).size === 14, "the reminders do not match the cases");
+  await p.evaluate(() => localStorage.setItem("cases", JSON.stringify({ solved: { "two-am": 3 }, days: [Date.UTC(2027, 0, 2) / 864e5] })));
+  await p.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await p.waitForFunction(() => window.pending.length === 13);
+  await p.evaluate(() => window.tapped({ notification: window.pending[0] }));
+  await p.waitForFunction((id) => location.hash === `#case/${id}` && document.querySelector("[data-case-opt]"), list[1].extra.case);
+  await ready(p);
+  await c.ctx.close();
+  expect(!p.errors.length, p.errors.join(" | "));
+  return "14 days ahead";
+});
 
 // ---------- phone ----------
 const phone = await newPage({ ...devices["iPhone 13"], browserName: undefined, defaultBrowserType: undefined });

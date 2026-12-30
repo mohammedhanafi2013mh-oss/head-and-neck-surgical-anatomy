@@ -1098,12 +1098,15 @@
 
     // Glide to one structure, framed with some of its surroundings.
     frameStructure(id) {
-      const s = this.structures.get(id);
-      if (!s) return;
+      if (!this.structures.has(id)) return;
+      const box = this.boxOf(id);
+      this.flyTo(box.getCenter(new THREE.Vector3()).toArray(), Math.max(9, box.getSize(new THREE.Vector3()).length() * 2.2));
+    }
+
+    boxOf(id) {
       const box = new THREE.Box3();
-      s.root.traverse((o) => o.isMesh && box.union(o.geometry.boundingBox));
-      const size = box.getSize(new THREE.Vector3()).length();
-      this.flyTo(box.getCenter(new THREE.Vector3()).toArray(), Math.max(9, size * 2.2));
+      this.structures.get(id).root.traverse((o) => o.isMesh && box.union(o.geometry.boundingBox));
+      return box;
     }
 
     select(id, notify) {
@@ -1591,7 +1594,19 @@
       this.flyFrame = null;
     }
 
-    pick(clientX, clientY) {
+    // One of these structures within a fingertip of the last tap, if any.
+    nearTap(ids, px = 16) {
+      const at = this.tapAt;
+      if (!at) return null;
+      for (const r of [0, px / 2, px]) for (let a = 0; a < 8; a++) {
+        const id = this.pick(at.x + r * Math.cos((a * Math.PI) / 4), at.y + r * Math.sin((a * Math.PI) / 4), ids);
+        if (ids.includes(id)) return id;
+      }
+      return null;
+    }
+
+    // want: ids to take even where a sheet would be looked through.
+    pick(clientX, clientY, want = []) {
       const rect = this.renderer.domElement.getBoundingClientRect();
       this.pointer.set(((clientX - rect.left) / rect.width) * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1);
       this.raycaster.setFromCamera(this.pointer, this.camera);
@@ -1605,7 +1620,7 @@
       const sheet = (h) => ["spaces", "fascia"].includes(this.structures.get(h.object.userData.id).layer) ||
         h.object.userData.baseOpacity < 0.5;
       for (let i = 0; i < hits.length; i++) {
-        if (sheet(hits[i]) && hits.slice(i + 1).some((h) => !sheet(h) && h.distance - hits[i].distance < 4)) continue;
+        if (sheet(hits[i]) && !want.includes(hits[i].object.userData.id) && hits.slice(i + 1).some((h) => !sheet(h) && h.distance - hits[i].distance < 4)) continue;
         return hits[i].object.userData.id;
       }
       return null;
@@ -1679,7 +1694,9 @@
               this.hide(id || lastTap.id);
               lastTap = null;
             } else {
+              this.tapAt = { x: e.clientX, y: e.clientY };
               this.select(id, true);
+              this.tapAt = null;
               lastTap = { x: e.clientX, y: e.clientY, t: now, id };
             }
           }

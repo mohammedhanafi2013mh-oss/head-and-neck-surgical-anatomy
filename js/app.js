@@ -52,7 +52,8 @@
     quizMode: "questions", // "questions" | "find" (tap it on the model) | "name" (name the highlighted one)
     q3: null,
     dissect: null, // guided dissection in the Structures tab: { stage, ask: { id, answered, picked } }
-    search: ""
+    search: "",
+    case: null // the case being played (js/cases.js): { id, i, over, steps: [{ order, picked, missed, right, answered }] }
   };
 
   try { state.showRisk = localStorage.getItem("showRisk") !== "0"; } catch (e) {}
@@ -64,6 +65,11 @@
       if (state.tab === "quiz" && state.quizMode !== "questions" && state.q3) {
         if (state.quizMode === "find" && !state.q3.answered && id) answerQuiz3d(id);
         else viewer.select(state.selected, false);
+        return;
+      }
+      if (state.tab === "case") {
+        if (caseAsks()) answerCaseTap(id);
+        if (state.selected !== id) viewer.select(state.selected, false);
         return;
       }
       // Guided dissection: a tap answers the "find it" check at this layer.
@@ -154,7 +160,7 @@
 
   // Bumped on every request, so a slow load that finishes after a later one is dropped.
   let loadSeq = 0;
-  async function loadRegion(id, structureId) {
+  async function loadRegion(id, structureId, caseId) {
     hideHome(); // the viewer needs its size before the model loads
     stopPhoto();
     const seq = ++loadSeq;
@@ -191,7 +197,12 @@
     state.dissect = null;
     state.relFocus = new Set();
     state.search = "";
-    if (state.tab === "surgery") state.tab = "overview";
+    if (["surgery", "case"].includes(state.tab)) state.tab = "overview";
+    state.case = null;
+    if (caseId) {
+      state.case = newCase(caseId);
+      state.tab = "case";
+    }
     $("#region-subtitle").textContent = `${state.region.title} · ${state.region.subtitle}`;
     if (structureId && state.region.structures.some((s) => s.id === structureId)) {
       state.selected = structureId;
@@ -203,21 +214,27 @@
     sections.setActive(state.tab === "sections");
     renderLayerToggles();
     renderViewButtons();
+    if (caseId) setCaseStage();
     render();
-    showFirstTip();
+    if (!caseId) showFirstTip();
   }
 
   // The address bar points to the region and, in Structures, the open structure
-  // (#parotid/facial_trunk), so a link opens the same view.
+  // (#parotid/facial_trunk), so a link opens the same view. A case has its own (#case/lost-octave).
   function syncHash() {
-    const h = "#" + state.regionId + (state.tab === "structures" && state.selected ? "/" + state.selected : "");
+    const h = state.tab === "case" ? "#case/" + state.case.id : "#" + state.regionId + (state.tab === "structures" && state.selected ? "/" + state.selected : "");
     if (location.hash !== h) history.replaceState(null, "", h);
   }
   const parseHash = () => location.hash.slice(1).split("/");
   window.addEventListener("hashchange", () => {
     const [rid, sid] = parseHash();
     if (!rid) return showHome();
+    if (rid === "case") return openCase(sid);
     if (rid !== state.regionId) return loadRegion(rid, sid);
+    if (state.tab === "case") {
+      state.tab = "overview";
+      if (home.hidden) render();
+    }
     if (!home.hidden) { // back to the region that is still loaded
       leaveHome();
       render();
@@ -472,7 +489,9 @@
     document.querySelectorAll("[data-tab]").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.tab === state.tab)));
     const body = $("#panel-body");
     const r = state.region;
-    const views = { overview, structures, surgery, sections: sectionsTab, figures: figuresTab, quiz, refs };
+    document.body.classList.toggle("in-case", state.tab === "case");
+    $("#case-return").hidden = !state.case || state.tab === "case";
+    const views = { overview, structures, surgery, sections: sectionsTab, figures: figuresTab, quiz, refs, case: caseView };
     if (body.contains(sectionsUi)) {
       sectionsUi.hidden = true;
       document.body.appendChild(sectionsUi);
@@ -486,7 +505,7 @@
     }
     wire(body);
     const dissectAsk = state.tab === "structures" && !state.selected && state.dissect && state.dissect.ask;
-    viewer.hideNames = (state.tab === "quiz" && state.quizMode !== "questions") || !!(dissectAsk && !dissectAsk.answered);
+    viewer.hideNames = (state.tab === "quiz" && state.quizMode !== "questions") || (state.tab === "case" && !caseStep().answered) || !!(dissectAsk && !dissectAsk.answered);
     if (state.tab === "surgery") applyStep();
     else if (state.tab === "structures" && state.dissect && !state.selected) applyDissection();
     else {
@@ -844,6 +863,283 @@
     return picker + (state.quizMode === "questions" ? quizQuestions(r) : quiz3d(r));
   }
 
+  // ---------- case of the day ----------
+  // js/cases.js holds the stories. The same case comes up for everyone on the
+  // same date. What was solved, and on which days, stays on this device.
+  const { cases, casesStart } = window.ANATOMY;
+  const dayNumber = (d) => Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); // whole days, in the phone's own time zone
+  const today = () => dayNumber(new Date());
+  const firstDay = dayNumber(new Date(casesStart + "T12:00:00"));
+  const caseOn = (day) => cases[(((day - firstDay) % cases.length) + cases.length) % cases.length];
+  function caseLog() {
+    const empty = { solved: {}, days: [] }; // solved: { case id: best stars }; days: when that day's case was finished
+    try { return { ...empty, ...JSON.parse(localStorage.getItem("cases")) }; } catch (e) { return empty; }
+  }
+  function caseStreak(log = caseLog()) {
+    const days = new Set(log.days);
+    let d = days.has(today()) ? today() : today() - 1, n = 0;
+    while (days.has(d)) { n++; d--; }
+    return n;
+  }
+  const stars = (n, of = 3) => `<span class="stars" role="img" aria-label="${n} of ${of} stars">${"★".repeat(n)}<span>${"★".repeat(of - n)}</span></span>`;
+
+  const newCase = (id) => ({ id, i: 0, over: false,
+    steps: cases.find((c) => c.id === id).steps.map((s) => ({ order: s.options && shuffled(s.options.map((_, j) => j)), picked: null, missed: null, right: false, answered: false })) });
+  const theCase = () => cases.find((c) => c.id === state.case.id);
+  const caseStep = () => state.case.steps[state.case.i];
+  const caseAsks = () => !state.case.over && !caseStep().answered && !!theCase().steps[state.case.i].find; // waiting for a tap on the model
+
+  function openCase(id) {
+    const c = cases.find((x) => x.id === id);
+    if (!c) return showHome();
+    document.querySelectorAll("dialog[open]").forEach((d) => d.close());
+    if (!state.case || state.case.id !== id) return loadRegion(c.region, null, id);
+    // Still loaded: carry on where it was left.
+    if (state.tab === "surgery") exitWalkthrough();
+    if (!home.hidden) leaveHome();
+    sections.setActive(false);
+    state.tab = "case";
+    setCaseStage();
+    render();
+  }
+
+  // The model for the current step: the region's usual layers plus the one that
+  // holds the answer. What would cover the answer is lifted off (step.hide), and
+  // the model is turned to the side it can be seen from (step.view).
+  function setCaseStage() {
+    const s = theCase().steps[state.case.i], st = caseStep();
+    const layers = new Set(defaultLayers());
+    layers.delete("foramina"); // their name pins would give answers away
+    for (const id of [s.find, ...(s.also || [])]) if (viewer.structures.has(id)) layers.add(viewer.structures.get(id).layer);
+    viewer.hidden.clear();
+    for (const id of s.hide || []) viewer.hidden.add(id);
+    viewer.onHiddenChange(viewer.hidden.size);
+    viewer.setLayers([...layers]);
+    renderLayerToggles();
+    viewer.resetView();
+    if (s.view) {
+      const [theta, phi, radius] = s.view;
+      viewer.setView(theta, phi, radius);
+      // Close in on a small one, a little off centre so as not to point at it.
+      if (radius) viewer.target.lerp(viewer.boxOf(s.find).getCenter(new THREE.Vector3()), 0.7);
+    }
+    state.selected = null;
+    if (st.answered && s.find) {
+      state.selected = s.find;
+      viewer.frameStructure(s.find);
+    }
+  }
+
+  function answerCaseTap(id) {
+    const s = theCase().steps[state.case.i], st = caseStep();
+    const right = [s.find, ...(s.also || [])];
+    if (id !== "show" && !right.includes(id)) id = viewer.nearTap(right) || id; // a finger is wider than a nerve
+    if (!id) return; // a tap on nothing
+    const ok = right.includes(id);
+    // One wrong tap is allowed before the answer is shown, but it costs the star.
+    if (!ok && !st.missed && id !== "show") {
+      st.missed = id;
+      viewer.select(null, false);
+      return render();
+    }
+    st.answered = true;
+    st.picked = id;
+    st.right = ok && !st.missed;
+    state.selected = ok ? id : s.find;
+    viewer.frameStructure(state.selected);
+    render();
+    showCaseAnswer();
+  }
+
+  function finishCase() {
+    const n = state.case.steps.filter((s) => s.right).length;
+    const log = caseLog();
+    log.solved[state.case.id] = Math.max(n, log.solved[state.case.id] || 0);
+    if (caseOn(today()).id === state.case.id && !log.days.includes(today())) log.days = [...log.days, today()].slice(-400);
+    try { localStorage.setItem("cases", JSON.stringify(log)); } catch (e) {}
+    state.case.over = true;
+    syncReminders(); // today's is no longer needed
+  }
+
+  // On a phone the answer appears below the fold.
+  function showCaseAnswer() {
+    const el = $("#panel-body .case-why");
+    if (el) el.scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  }
+
+  function caseView(r) {
+    const c = theCase(), cs = state.case, st = caseStep(), s = c.steps[cs.i];
+    const name = (id) => esc(short((r.structures.find((x) => x.id === id) || { name: "something else" }).name));
+    const isToday = caseOn(today()).id === c.id;
+    const head = `<div class="case-head">
+        <span class="home-eyebrow">${isToday ? "Case of the day" : "Case"}</span>
+        <span class="case-dots" role="img" aria-label="${cs.over ? "Finished" : `Step ${cs.i + 1} of ${c.steps.length}`}">${cs.steps.map((x, i) => `<i class="${x.answered ? (x.right ? "right" : "missed") : ""}${i === cs.i && !cs.over ? " now" : ""}"></i>`).join("")}</span>
+        <button type="button" data-case-leave>Close</button>
+      </div>
+      <h2>${esc(c.title)}</h2>`;
+    if (cs.over) return head + caseEnd(c, r);
+
+    const scene = c.scene.map((p) => `<p>${esc(p)}</p>`).join("");
+    const story = cs.i === 0 ? `<div class="case-scene">${scene}</div>` : `<details class="case-story"><summary>Read the story again</summary>${scene}</details>`;
+    let ask = `<p class="case-ask">${esc(s.ask)}</p>`;
+    if (s.options) {
+      ask += st.order.map((j) => {
+        const o = s.options[j], cls = st.answered ? (o.ok ? " correct" : j === st.picked ? " wrong" : "") : "";
+        return `<button type="button" class="quiz-opt${cls}" data-case-opt="${j}"${st.answered ? " disabled" : ""}>${esc(o.t)}</button>`;
+      }).join("");
+    } else if (!st.answered) {
+      ask += `${st.missed ? `<p class="case-miss" role="status">That's the <strong>${name(st.missed)}</strong>. One more try.</p>` : ""}
+        <p class="muted small">Tap it on the 3D model. Drag to turn it; names are hidden${s.hide ? ", and what lies in front has been lifted off" : ""}.</p>
+        <details class="case-hint"><summary>Give me a hint</summary><p>${esc(s.hint)}</p></details>
+        <div class="q3-actions"><button type="button" data-case-show>Show me</button></div>`;
+    }
+    let why = "";
+    if (st.answered) {
+      const good = s.options ? s.options.find((o) => o.ok) : null, picked = s.options && s.options[st.picked];
+      const text = !s.options
+        ? `<p><strong>${st.right ? "✓ That's it" : st.picked === s.find || (s.also || []).includes(st.picked) ? "✓ Got it, second time" : "Here it is"}</strong>: ${name(state.selected)}.</p><p>${esc(s.why)}</p>`
+        : picked.ok ? `<p><strong>✓ Yes.</strong> ${esc(good.why)}</p>`
+        : `<p><strong>Not this time.</strong> ${esc(picked.why)}</p><p><strong>Better: ${esc(good.t.replace(/[.”"]+$/, ""))}.</strong> ${esc(good.why)}</p>`;
+      why = `<div class="q3-feedback case-why ${st.right ? "correct" : "wrong"}" role="status">${text}
+        <div class="q3-actions"><button type="button" class="primary" data-case-next>${cs.i < c.steps.length - 1 ? "What happens next →" : "How it ended →"}</button></div></div>`;
+    }
+    return head + story + ask + why;
+  }
+
+  function caseEnd(c, r) {
+    const n = state.case.steps.filter((s) => s.right).length, streak = caseStreak(), see = r.structures.find((x) => x.id === c.after.see);
+    const line = ["A hard one. Now you know it.", "You got there.", "Sharp. Just one slip.", "Perfect. Your patient is lucky."][n];
+    return `<div class="case-result">${stars(n)}<span><strong>${line}</strong>${streak > 1 ? `<br><span class="muted">${streak} days in a row</span>` : ""}</span></div>
+      <p class="case-ending">${esc(c.after.end)}</p>
+      <div class="case-pearl"><strong>Remember</strong><p>${esc(c.after.pearl)}</p></div>
+      ${c.after.more ? `<p>${esc(c.after.more)}</p>` : ""}
+      <div class="q3-actions">
+        <button type="button" class="primary" data-case-share>Challenge a colleague</button>
+        <button type="button" data-case-see="${see.id}">Read about the ${esc(short(see.name).replace(/^[A-Z](?=[a-z])/, (x) => x.toLowerCase()))}</button>
+        <button type="button" data-case-again>Play again</button>
+      </div>
+      <p class="small" data-case-status role="status"></p>
+      <div data-case-reminder></div>
+      ${pastCases(c.id)}
+      <details class="case-refs"><summary>Sources</summary><ul>${c.after.refs.map((x) => `<li>${esc(r.references[x] || x)}</li>`).join("")}</ul></details>
+      <p class="muted small">An invented story, for education only. Follow your own hospital's guidelines with real patients.</p>
+      ${provenance(`Case: ${c.title}`, `case/${c.id}`, c)}`;
+  }
+
+  // The cases of the days before today, newest first. Later ones stay a surprise.
+  function pastCases(except) {
+    const t = today(), solved = caseLog().solved;
+    const n = Math.max(0, Math.min(cases.length - 1, t - firstDay));
+    const list = Array.from({ length: n }, (_, i) => caseOn(t - 1 - i)).filter((c) => c.id !== except);
+    const now = caseOn(t);
+    if (except && now.id !== except) list.unshift(now);
+    return list.length ? `<details class="case-past"><summary>${except ? "More cases" : "Earlier cases"} (${list.length})</summary><ul>${list.map((c) =>
+      `<li><a href="#case/${c.id}"><span>${esc(c.title)}</span>${solved[c.id] !== undefined ? stars(solved[c.id]) : `<span class="muted small">${c === now ? "Today's" : "New to you"}</span>`}</a></li>`).join("")}</ul></details>` : "";
+  }
+
+  // Top of the home screen.
+  function caseCard() {
+    const day = today(), c = caseOn(day), log = caseLog(), done = log.days.includes(day), streak = caseStreak(log);
+    return `<section class="case-today${done ? " done" : ""}" data-day="${day}" aria-label="Case of the day">
+      <a href="#case/${c.id}">
+        <span class="home-eyebrow">Case of the day${streak ? ` <span class="case-streak">${streak} ${streak === 1 ? "day" : "days in a row"}</span>` : ""}</span>
+        <strong>${esc(done ? c.title : c.hook)}</strong>
+        ${done ? `<span class="case-go">${stars(log.solved[c.id] || 0)} Solved. A new case tomorrow.</span>` : `<span class="case-go"><b>Take the case</b> 2 minutes, on the 3D model</span>`}
+      </a>
+      ${pastCases()}
+    </section>`;
+  }
+
+  function wireCase(body) {
+    const on = (sel, f) => { const b = $(sel, body); if (b) b.addEventListener("click", f); };
+    const top = () => {
+      $("#panel-body").scrollTop = 0;
+      window.scrollTo(0, 0);
+    };
+    body.querySelectorAll("[data-case-opt]").forEach((b) => b.addEventListener("click", () => {
+      const st = caseStep();
+      st.answered = true;
+      st.picked = Number(b.dataset.caseOpt);
+      st.right = !!theCase().steps[state.case.i].options[st.picked].ok;
+      render();
+      showCaseAnswer();
+    }));
+    on("[data-case-show]", () => answerCaseTap("show"));
+    on("[data-case-next]", () => {
+      if (state.case.i < state.case.steps.length - 1) {
+        state.case.i++;
+        setCaseStage();
+      } else finishCase();
+      render();
+      top();
+      if (state.case.over) $(".case-pearl").scrollIntoView({ block: "nearest" }); // on a phone the model is above it
+    });
+    on("[data-case-leave]", showHome);
+    on("[data-case-again]", () => {
+      state.case = newCase(state.case.id);
+      setCaseStage();
+      render();
+      top();
+    });
+    on("[data-case-see]", (e) => openStructure(e.currentTarget.dataset.caseSee));
+    on("[data-case-share]", () => {
+      const c = theCase(), n = state.case.steps.filter((s) => s.right).length;
+      share({ title: c.title, text: `${c.hook}\nI got ${n} of 3. Can you do better?`, url: `${SITE}#case/${c.id}` }, "Challenge a colleague", $("[data-case-status]", body), "Paste it into a message.");
+    });
+    const slot = $("[data-case-reminder]", body);
+    if (slot && !reminderTime()) renderReminder(slot);
+  }
+  $("#case-return").addEventListener("click", () => openCase(state.case.id));
+
+  // The reminder, in the Android app only: the phone itself shows a line of that
+  // day's story at the time you choose. Two weeks are laid out at a time, and
+  // again whenever the app opens, so it falls silent if you stop using the app.
+  const reminders = window.Capacitor?.Plugins?.LocalNotifications;
+  const REMIND_DAYS = 14;
+  const reminderTime = () => { try { return localStorage.getItem("caseReminder"); } catch (e) { return null; } };
+  let reminding = Promise.resolve(); // one change at a time
+  function syncReminders() {
+    if (!reminders) return reminding;
+    return (reminding = reminding.then(async () => {
+      const { notifications: old = [] } = await reminders.getPending();
+      if (old.length) await reminders.cancel({ notifications: old.map((n) => ({ id: n.id })) });
+      const time = reminderTime();
+      if (!time || (await reminders.checkPermissions()).display !== "granted") return;
+      const [h, m] = time.split(":").map(Number), now = new Date(), done = caseLog().days.includes(today());
+      const list = [];
+      for (let i = 0; i < REMIND_DAYS; i++) {
+        const at = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i, h, m);
+        if (at <= now || (i === 0 && done)) continue;
+        const c = caseOn(dayNumber(at));
+        // allowWhileIdle: a phone left on the bedside table overnight still shows it.
+        list.push({ id: i + 1, title: "Case of the day", body: c.hook, largeBody: c.hook, schedule: { at, allowWhileIdle: true }, extra: { case: c.id } });
+      }
+      if (list.length) await reminders.schedule({ notifications: list });
+    }).catch((e) => console.warn(e)));
+  }
+  function renderReminder(slot) {
+    slot.hidden = !reminders;
+    if (!reminders) return;
+    const time = reminderTime();
+    slot.innerHTML = `<div class="reminder">
+      <h3>Remind me of the case of the day</h3>
+      <div class="reminder-row"><label><input type="checkbox" ${time ? "checked" : ""}> Every day at</label> <input type="time" aria-label="Time of the reminder" value="${time || "08:00"}"></div>
+      <p class="muted small" role="status">${time ? "It may come a few minutes late." : "One line of the day's story, once a day, and none on days you have already solved it."}</p>
+    </div>`;
+    const box = $("[type=checkbox]", slot), at = $("[type=time]", slot), status = $("[role=status]", slot);
+    const change = async () => {
+      let on = box.checked && !!at.value;
+      if (on && (await reminders.requestPermissions()).display !== "granted") {
+        on = box.checked = false;
+        status.textContent = "Your phone is blocking notifications from this app. Allow them in the phone's Settings, under Apps, then try again.";
+      } else status.textContent = on ? `You'll get a line of the story every day at ${at.value}. It may come a few minutes late.` : "No reminders.";
+      try { on ? localStorage.setItem("caseReminder", at.value) : localStorage.removeItem("caseReminder"); } catch (e) {}
+      await syncReminders();
+    };
+    box.addEventListener("change", change);
+    at.addEventListener("change", () => { if (box.checked) change(); });
+  }
+
   // ---------- quizzes on the model ----------
   // Progress is kept in this browser: per region and structure, [right, seen, last answer right].
   const PROGRESS_KEY = "quiz3d";
@@ -1000,6 +1296,7 @@
 
   // ---------- events inside the panel ----------
   function wire(body) {
+    if (state.tab === "case") wireCase(body);
     body.querySelectorAll("[data-select]").forEach((b) =>
       b.addEventListener("click", () => {
         state.selected = b.dataset.select;
@@ -1442,6 +1739,7 @@
     hideFirstTip(true);
     $("#ios-hint").hidden = !(/iPhone|iPad|iPod/.test(navigator.userAgent) && !isStandalone());
     offlineStatus();
+    renderReminder($("#reminder-slot"));
     $("#send-status").textContent = "";
     helpDialog.showModal();
   }
@@ -1452,24 +1750,38 @@
   // installers; the website it sends has it.
   $("#computer-help").hidden = /Electron/.test(navigator.userAgent);
   $("#windows-link").hidden = $("#windows-note").hidden = !!window.Capacitor;
-  $("#send-link").addEventListener("click", async () => {
-    const link = { title: "Head & Neck Surgical Anatomy", url: SITE + location.hash };
-    const status = $("#send-status"), native = window.Capacitor?.Plugins?.Share;
+  $("#send-link").addEventListener("click", () =>
+    share({ title: "Head & Neck Surgical Anatomy", url: SITE + location.hash }, "Send the link", $("#send-status"), "Paste it into a message or email to yourself."));
+  // The phone's share sheet, or the clipboard where there is none.
+  async function share(link, dialogTitle, status, copied) {
+    const native = window.Capacitor?.Plugins?.Share;
     status.textContent = "";
     try {
-      if (native) return void await native.share({ ...link, dialogTitle: "Send the link" });
+      if (native) return void await native.share({ ...link, dialogTitle });
       if (navigator.share) return void await navigator.share(link);
     } catch (e) {
       if (e?.name === "AbortError" || /cancell?ed/i.test(e?.message || "")) return; // closed without choosing
       console.warn(e);
     }
     try {
-      await navigator.clipboard.writeText(link.url);
-      status.textContent = "Link copied. Paste it into a message or email to yourself.";
+      await navigator.clipboard.writeText(link.text ? `${link.text}\n${link.url}` : link.url);
+      status.textContent = `${link.text ? "Copied" : "Link copied"}. ${copied}`;
     } catch (e) {
-      status.textContent = `Open this address on the computer: ${link.url}`;
+      status.textContent = `The address to share: ${link.url}`;
     }
-  });
+  }
+
+  // Feedback goes to the app's Google Play page from the Android app (testers can write to the
+  // developer privately there), and to the project's page from everywhere else.
+  const feedbackLink = $("#feedback-link");
+  if (window.Capacitor) {
+    feedbackLink.href = "https://play.google.com/store/apps/details?id=io.github.mohammedhanafi2013mhoss.hnanatomy";
+    $("#feedback-note").textContent = "Opens the app's page on Google Play. Testers: scroll down to \"Private feedback to developer\". Only the developer reads it.";
+  } else {
+    feedbackLink.href = `${REPO}/issues/new?title=${encodeURIComponent("Feedback: ")}`;
+    $("#feedback-note").textContent = "Opens the project's page on GitHub (needs a free account, and is public).";
+  }
+
   // Narrated films of the operations. The web app on GitHub Pages carries
   // them; the installed apps and the downloadable web app don't (they would
   // add tens of MB each), so a film that fails to load there plays from the website.
@@ -1634,6 +1946,7 @@
     const lastMeta = last && meta[last.id];
 
     home.innerHTML = `
+      ${caseCard()}
       <div class="home-hero">
         <div class="home-hero-text">
           <h2>The surgical anatomy of the head and neck, in 3D</h2>
@@ -1712,6 +2025,17 @@
     document.body.classList.remove("at-home");
   }
 
+  // Left open overnight: a new day brings a new case.
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) return;
+    const card = $(".case-today", home);
+    if (!home.hidden && card && Number(card.dataset.day) !== today()) renderHome();
+    syncReminders();
+  });
+  syncReminders();
+  // Tapping a reminder opens its case, also when that starts the app.
+  if (reminders) reminders.addListener("localNotificationActionPerformed", (e) => openCase(e.notification?.extra?.case));
+
   if (canCache) navigator.serviceWorker.register("sw.js").catch(() => {});
 
   // Android's back button: close what is open, step out of a structure, then go
@@ -1723,6 +2047,7 @@
     if (dialog) return dialog.close(), true;
     if (!home.hidden) return false;
     if (photo) return stopPhoto(), true;
+    if (state.case && state.tab !== "case") return openCase(state.case.id), true; // reading notes during a case
     const out = state.tab === "structures" && document.querySelector("#panel-body [data-back], #panel-body [data-dissect-exit]");
     if (out) return out.click(), true;
     showHome();
@@ -1731,6 +2056,7 @@
   const nativeApp = window.Capacitor?.Plugins?.App; // only in the Android app
   if (nativeApp) nativeApp.addListener("backButton", () => { if (!goBack()) nativeApp.minimizeApp(); });
 
-  if (parseHash()[0]) loadRegion(...parseHash());
+  if (parseHash()[0] === "case") openCase(parseHash()[1]);
+  else if (parseHash()[0]) loadRegion(...parseHash());
   else showHome();
 })();

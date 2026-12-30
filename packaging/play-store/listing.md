@@ -33,6 +33,9 @@ Sixteen operations step by step, including parotidectomy, thyroidectomy, neck di
 SURGEON'S-EYE VIEWS
 See the eardrum through an otoscope, the nose through an endoscope and the vocal cords through a laryngoscope.
 
+CASE OF THE DAY
+A two-minute story every day, solved on the 3D model: decide, find the structure, see what happens next. Turn on a daily reminder if you like.
+
 LEARN ACTIVELY
 • Dissect layer by layer, from superficial to deep, with a quick check at each layer.
 • Quizzes: multiple-choice questions, "Find it on the model" and "Name it". Structures you miss come back more often; progress is saved on your device.
