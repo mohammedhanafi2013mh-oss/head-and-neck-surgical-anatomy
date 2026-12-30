@@ -1,0 +1,5 @@
+<!-- Status bar icon of the daily reminder: the app's diamond, in white as Android requires. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#FFFFFFFF" android:pathData="M12,2 L22,12 L12,22 L2,12 Z M11,7 L11,13.5 L13,13.5 L13,7 Z M11,15 L11,17 L13,17 L13,15 Z" android:fillType="evenOdd" />
+</vector>

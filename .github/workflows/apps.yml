@@ -98,7 +98,7 @@ jobs:
           grep -E "SdkVersion" android/variables.gradle
           grep -q "minSdkVersion = 24" android/variables.gradle
       - name: Icon of the daily reminder
-        run: mkdir -p android/app/src/main/res/drawable && cp packaging/android/ic_stat_case.xml android/app/src/main/res/drawable/
+        run: mkdir -p android/app/src/main/res/drawable && cp packaging/ic_stat_case.xml android/app/src/main/res/drawable/
       - run: npx cap sync android
       - name: Build the APK
         run: |
