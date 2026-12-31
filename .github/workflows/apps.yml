@@ -97,6 +97,8 @@ jobs:
           sed -i -E "s/minSdkVersion = [0-9]+/minSdkVersion = 24/" android/variables.gradle
           grep -E "SdkVersion" android/variables.gradle
           grep -q "minSdkVersion = 24" android/variables.gradle
+      - name: Icon of the daily reminder
+        run: mkdir -p android/app/src/main/res/drawable && cp packaging/ic_stat_case.xml android/app/src/main/res/drawable/
       - run: npx cap sync android
       - name: Build the APK
         run: |
@@ -105,6 +107,13 @@ jobs:
           mkdir -p ~/.android && cp packaging/android-debug.keystore ~/.android/debug.keystore
           cd android && ./gradlew assembleDebug --no-daemon
           mkdir -p ../dist/release && cp app/build/outputs/apk/debug/app-debug.apk "../dist/release/HN-Anatomy-$APP_VERSION-android.apk"
+      - name: Check the permissions
+        run: |
+          # The reminder may show notifications, but must not ask for exact alarms: Google Play restricts those.
+          M=$(find android/app/build/intermediates/merged_manifests -name AndroidManifest.xml | head -1)
+          grep -o 'uses-permission[^/]*' "$M"
+          grep -q "android.permission.POST_NOTIFICATIONS" "$M"
+          ! grep -q "EXACT_ALARM" "$M"
       - name: Build the Play Store bundle (signed AAB)
         if: env.PLAY_KEYSTORE_BASE64 != ''
         run: |

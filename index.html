@@ -84,6 +84,7 @@
         <button type="button" data-tip-guide>Quick guide</button>
         <button type="button" data-tip-close aria-label="Dismiss">×</button>
       </div>
+      <button id="case-return" class="case-return" type="button" hidden>← Back to the case</button>
       <nav class="tabs" role="tablist">
         <button role="tab" data-tab="overview" aria-selected="true">Overview</button>
         <button role="tab" data-tab="structures">Structures</button>
@@ -185,6 +186,7 @@
         <li>Turn whole <strong>layers</strong> on and off with the chips above the model, and choose how many <strong>labels</strong> to show.</li>
         <li><strong>Trace a course</strong> at the top of Structures follows a nerve, vessel or route of spread from origin to branches.</li>
         <li><strong>Surgery</strong> walks through an operation step by step; <strong>CT / MRI</strong> slices the model and shows real Visible Human scans.</li>
+        <li><strong>Case of the day</strong>, on the home screen, is a two-minute story to solve on the model. A new one comes every day.</li>
         <li><strong>Search</strong> (<kbd>/</kbd>) finds any structure in any region. Links to a structure can be shared: the address bar always points to what you are looking at.</li>
       </ul>
       <h3>Install and use offline</h3>
@@ -195,6 +197,10 @@
       </div>
       <progress id="offline-progress" max="1" value="0" hidden></progress>
       <p id="ios-hint" class="small" hidden>On iPhone or iPad: open this page in Safari, tap <strong>Share</strong>, then <strong>Add to Home Screen</strong>.</p>
+      <div id="reminder-slot"></div>
+      <h3>Tell us what you think</h3>
+      <div class="help-actions"><a id="feedback-link" target="_blank" rel="noopener" href="#">Send feedback</a></div>
+      <p id="feedback-note" class="muted small"></p>
       <div id="computer-help">
         <h3>Use on a computer</h3>
         <p class="muted small">The app runs in any browser, with nothing to install. Send yourself the link and open it on the computer: it starts at what you are looking at now.</p>
@@ -218,6 +224,7 @@
   <script src="vendor/three.min.js"></script>
   <script src="js/catalog.js"></script>
   <script src="js/catalog-meta.js"></script>
+  <script src="js/cases.js"></script>
   <script src="js/figures.js"></script>
   <script src="js/viewer.js"></script>
   <script src="js/photo.js"></script>

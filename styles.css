@@ -693,3 +693,61 @@ body.at-home .layout { display: none; }
 @media (prefers-reduced-motion: reduce) {
   .home-card, .home-continue, .home-film, .home-thumb img, .home-play { transition: none; }
 }
+
+/* ---------- case of the day ---------- */
+.case-today { margin-bottom: 24px; border-radius: 16px; background: #12303c; color: #eef6f8; overflow: hidden; }
+.case-today a { color: inherit; text-decoration: none; }
+.case-today > a { display: flex; flex-direction: column; gap: 10px; padding: 20px 24px 18px; }
+.case-today > a > strong { font-size: clamp(20px, 2.6vw, 28px); line-height: 1.25; letter-spacing: -0.015em; max-width: 34ch; text-wrap: balance; }
+.case-today .home-eyebrow { color: #8fd3e8; }
+.case-streak { margin-left: 8px; padding: 2px 9px; border-radius: 99px; background: #ffc857; color: #2b2005; letter-spacing: 0; text-transform: none; }
+.case-go { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; font-size: 14px; color: #b9d3da; }
+.case-go b { padding: 9px 18px; border-radius: 99px; background: #ffc857; color: #2b2005; font-size: 15px; transition: transform 0.18s ease; }
+.case-today > a:hover .case-go b { transform: translateX(3px); }
+.case-today .muted { color: #9fbdc6; }
+.case-today .case-past { margin: 0; padding: 0 24px 14px; }
+.case-today .case-past li { border-color: rgba(255, 255, 255, 0.14); }
+.stars { color: #e0a100; letter-spacing: 1px; white-space: nowrap; }
+.stars > span { color: var(--line); }
+.case-today .stars { color: #ffc857; }
+.case-today .stars > span { color: rgba(255, 255, 255, 0.25); }
+
+.case-past { margin-top: 16px; }
+.case-past summary, .case-story summary, .case-hint summary, .case-refs summary { cursor: pointer; padding: 6px 0; font-size: 14px; }
+.case-past ul { list-style: none; margin: 4px 0 0; padding: 0; }
+.case-past li { border-top: 1px solid var(--line); }
+.case-past li a { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; color: inherit; text-decoration: none; }
+.case-past li a:hover span:first-child { text-decoration: underline; }
+
+body.in-case .tabs, body.in-case .first-tip { display: none; }
+.case-return { display: block; width: 100%; padding: 10px 16px; border: 0; background: var(--accent-soft); color: var(--accent); font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
+.case-return[hidden] { display: none; }
+.case-head { display: flex; align-items: center; gap: 12px; }
+.case-head button { margin-left: auto; padding: 5px 12px; border-radius: 99px; border: 1px solid var(--line); background: none; color: var(--muted); font: inherit; font-size: 13px; cursor: pointer; }
+.case-dots { display: flex; gap: 6px; }
+.case-dots i { width: 9px; height: 9px; border-radius: 50%; background: var(--line); }
+.case-dots i.now { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent); }
+.case-dots i.right { background: var(--pearl); }
+.case-dots i.missed { background: var(--danger); }
+.case-scene { font-size: 16.5px; line-height: 1.6; }
+.case-scene p { margin: 0 0 10px; }
+.case-story, .case-hint { color: var(--muted); font-size: 14px; }
+.case-ask { margin: 16px 0 10px; font-size: 17px; font-weight: 650; line-height: 1.4; }
+.case-miss { margin: 0 0 8px; padding: 8px 12px; border-radius: 8px; background: var(--danger-soft); }
+.q3-actions button.primary { background: var(--accent); color: var(--on-accent); }
+.case-why { scroll-margin: 14px; line-height: 1.55; }
+.case-result { display: flex; align-items: center; gap: 14px; margin: 6px 0 14px; }
+.case-result .stars { font-size: 30px; }
+.case-ending { font-size: 16.5px; line-height: 1.6; }
+.case-pearl { margin: 14px 0; padding: 12px 16px; border-radius: 10px; background: var(--pearl-soft); }
+.case-pearl strong { color: var(--pearl); }
+.case-pearl p { margin: 4px 0 0; }
+.reminder { margin: 16px 0; padding: 12px 16px; border: 1px solid var(--line); border-radius: 10px; }
+.reminder h3 { margin: 0 0 6px; }
+.reminder p { margin: 6px 0 0; }
+.reminder-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.reminder input[type="checkbox"] { width: 18px; height: 18px; vertical-align: -3px; }
+.reminder input { color-scheme: light dark; }
+:root[data-theme="light"] .reminder input { color-scheme: light; }
+:root[data-theme="dark"] .reminder input { color-scheme: dark; }
+.reminder input[type="time"] { padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: inherit; font: inherit; }
