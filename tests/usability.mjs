@@ -663,6 +663,11 @@ await ctx.close();
 // ---------- case of the day ----------
 // The date is fixed, so the case is always the same one: the third, "two-am".
 const CASE_DAY = "2027-01-02T09:00:00";
+// One device pixel per point: CI draws the 3D without a graphics chip, where a frame at
+// this phone's full sharpness takes many seconds and holds up every tap. Layout is the same.
+// Even so a tap took 14 s there against 0.1 s with a graphics chip, hence the longer wait.
+const CASE_PHONE = { ...devices["Pixel 7"], deviceScaleFactor: 1 };
+const CASE_WAIT = 120000;
 await check("Case of the day", "Every case links to its region: one right answer, sources", async () => {
   const c = await newPage();
   await c.page.goto(BASE, NAV);
@@ -687,8 +692,9 @@ await check("Case of the day", "Every case links to its region: one right answer
   return `${n} cases`;
 });
 await check("Case of the day", "On a phone: solved from the home screen with taps on the model, and remembered", async () => {
-  const c = await newPage({ ...devices["Pixel 7"], browserName: undefined, defaultBrowserType: undefined });
+  const c = await newPage({ ...CASE_PHONE, browserName: undefined, defaultBrowserType: undefined });
   const p = c.page;
+  p.setDefaultTimeout(CASE_WAIT);
   await p.clock.setFixedTime(new Date(CASE_DAY));
   await p.goto(BASE, NAV);
   await p.waitForSelector(".case-today");
@@ -736,8 +742,9 @@ await check("Case of the day", "On a phone: solved from the home screen with tap
   expect(!p.errors.length, p.errors.join(" | "));
 });
 await check("Case of the day", "In the Android app a reminder can be set, skips a solved day, and opens its case", async () => {
-  const c = await newPage({ ...devices["Pixel 7"], browserName: undefined, defaultBrowserType: undefined });
+  const c = await newPage({ ...CASE_PHONE, browserName: undefined, defaultBrowserType: undefined });
   const p = c.page;
+  p.setDefaultTimeout(CASE_WAIT);
   await p.clock.setFixedTime(new Date(CASE_DAY));
   await p.addInitScript(() => { // stands in for the native side of @capacitor/local-notifications
     window.pending = [];
